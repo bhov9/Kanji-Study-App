@@ -1,7 +1,8 @@
 import { setupHiragana } from './kids/hiragana/board.js';
 import { setupVocabulary } from './vocabulary.js';
 import { sectionPlans } from './section-plans.js';
-import { kanjiNotes, words, writingPriority } from './data.js';
+import { kanjiNotes } from './data.js';
+import { multipleWritingDeck, primaryWritingDeck } from './writing-deck.js';
 import { setupKanjiBrowser } from './browser.js';
 import { curriculumGrades, groups } from './curriculum.js';
 import { exampleFor, renderExample } from './examples.js';
@@ -18,11 +19,18 @@ import {
   parseProgress, reactivate, startOfDay, submitWord, unlockedGrade,
 } from './study.js';
 
-const storageKey = 'kanji-practice.progress';
 const byId = id => document.getElementById(id);
+const storageKey = 'kanji-practice.progress';
+const writingModeKey = 'kanji-practice.writing-mode';
+const writingModeSelect = byId('writing-word-mode');
+let writingMode = 'primary';
+try {
+  if (localStorage.getItem(writingModeKey) === 'multiple') writingMode = 'multiple';
+} catch { /* Use the default when browser storage is unavailable. */ }
+writingModeSelect.value = writingMode;
 const labels = { correct: 'Correct', incorrect: 'Incorrect', memorized: 'Memorized' };
 const memorizedPercent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 2 });
-const studyableCharacters = new Set(words.flatMap(word => word.characters));
+const studyableCharacters = new Set(primaryWritingDeck.flatMap(word => word.studyTargets));
 let progress = freshProgress();
 let storedProgress;
 let storageReadable = true;
@@ -112,7 +120,8 @@ function showWord(focus = false) {
     return;
   }
   const now = Date.now();
-  current = storageReadable ? chooseWord(words, progress, now, Math.random, writingPriority) : null;
+  const deck = writingMode === 'multiple' ? multipleWritingDeck : primaryWritingDeck;
+  current = storageReadable ? chooseWord(deck, progress, now) : null;
   handwriting.reset(current?.targets ?? []);
   byId('show-answer').hidden = !current;
   byId('check-reviews').hidden = Boolean(current || !storageReadable);
@@ -147,7 +156,7 @@ document.querySelectorAll('[data-kids-nav]').forEach(button =>
 function navigate(nextView) {
   if (view === 'hiragana') hiragana.stop();
   view = nextView;
-  for (const name of ['menu', 'section', 'study', 'browser', 'history', 'sources', 'feedback', 'kids', 'hiragana']) byId(`${name}-view`).hidden = name !== view;
+  for (const name of ['menu', 'section', 'study', 'browser', 'history', 'sources', 'feedback', 'kids', 'hiragana', 'settings']) byId(`${name}-view`).hidden = name !== view;
   window.scrollTo(0, 0);
   updateStats();
   if (view === 'menu') byId('menu-title').focus({ preventScroll: true });
@@ -158,6 +167,7 @@ function navigate(nextView) {
   if (view === 'hiragana') hiragana.open();
   if (view === 'kids' || view === 'hiragana') byId(view + '-title').focus({ preventScroll: true });
   if (view === 'browser') browser.open();
+  if (view === 'settings') byId('settings-title').focus({ preventScroll: true });
   if (view === 'history') byId('history-title').focus({ preventScroll: true });
   if (view === 'sources') byId('sources-title').focus({ preventScroll: true });
   if (view === 'feedback') {
@@ -214,6 +224,16 @@ document.querySelectorAll('[data-section]').forEach(button =>
   button.addEventListener('click', () => openSection(button.dataset.section)));
 byId('section-plan').onclick = () => byId('plan-dialog').showModal();
 byId('section-progress').onclick = () => byId('open-progress').click();
+byId('open-settings').addEventListener('click', () => navigate('settings'));
+writingModeSelect.addEventListener('change', () => {
+  writingMode = writingModeSelect.value;
+  try {
+    localStorage.setItem(writingModeKey, writingMode);
+    message('writing-mode-status', selections.size || handwriting.hasDraft() ? 'This applies after the current card.' : '');
+  } catch {
+    message('writing-mode-status', 'This setting is active until you close or reload the app.');
+  }
+});
 byId('start-study').addEventListener('click', () => navigate('study'));
 byId('check-reviews').addEventListener('click', () => showWord(true));
 function studyFeedbackContext(character) {

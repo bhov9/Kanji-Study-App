@@ -38,12 +38,25 @@ layout: none
           <button class="primary" data-kids-nav="kids">Kids</button>
         </div>
         <div class="menu-secondary">
+          <button id="open-settings" class="quiet" type="button">Settings</button>
           <button id="open-history" class="quiet" type="button">Edit History</button>
           <button class="quiet open-sources" type="button">Sources &amp; Licenses</button>
           <button id="open-feedback-summary" class="quiet" type="button">Feedback Summary</button>
         </div>
       </div>
       <p class="app-update">Last app update · <time datetime="{{ site.time | date_to_xmlschema }}">{{ site.time | date: "%Y-%m-%d %H:%M:%S" }} JST</time></p>
+    </section>
+    <section id="settings-view" aria-labelledby="settings-title" hidden>
+      <div class="view-bar"><button class="quiet return-menu" type="button">Main menu</button></div>
+      <div class="card">
+        <h2 id="settings-title" tabindex="-1">Settings</h2>
+        <label for="writing-word-mode">Words per kanji in the writing quiz</label>
+        <select id="writing-word-mode">
+          <option value="primary">One primary word</option>
+          <option value="multiple">Multiple common words</option>
+        </select>
+        <p id="writing-mode-status" role="status" hidden></p>
+      </div>
     </section>
     <section id="kids-view" aria-labelledby="kids-title" hidden>
       <div class="view-bar"><button class="quiet return-menu">Main menu</button></div>
