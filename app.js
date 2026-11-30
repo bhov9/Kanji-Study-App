@@ -1,7 +1,7 @@
 import { setupHiragana } from './kids/hiragana/board.js';
 import { setupVocabulary } from './vocabulary.js';
 import { sectionPlans } from './section-plans.js';
-import { kanjiNotes, words, writingPriority } from './data.js';
+import { kanjiNotes, writingWords, writingPriority } from './data.js';
 import { setupKanjiBrowser } from './browser.js';
 import { curriculumGrades, groups } from './curriculum.js';
 import { exampleFor, renderExample } from './examples.js';
@@ -22,7 +22,7 @@ const storageKey = 'kanji-practice.progress';
 const byId = id => document.getElementById(id);
 const labels = { correct: 'Correct', incorrect: 'Incorrect', memorized: 'Memorized' };
 const memorizedPercent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 2 });
-const studyableCharacters = new Set(words.flatMap(word => word.characters));
+const studyableCharacters = new Set(writingWords.flatMap(word => word.characters));
 let progress = freshProgress();
 let storedProgress;
 let storageReadable = true;
@@ -112,7 +112,7 @@ function showWord(focus = false) {
     return;
   }
   const now = Date.now();
-  current = storageReadable ? chooseWord(words, progress, now, Math.random, writingPriority) : null;
+  current = storageReadable ? chooseWord(writingWords, progress, now, Math.random, writingPriority) : null;
   handwriting.reset(current?.targets ?? []);
   byId('show-answer').hidden = !current;
   byId('check-reviews').hidden = Boolean(current || !storageReadable);

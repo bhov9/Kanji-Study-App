@@ -65,9 +65,35 @@ export const kanjiNotes = {
   聞: ['門 gate · 耳 ear', '耳 is enclosed by 門.', 'Put your ear to the gate to hear what is happening.'],
 };
 
+// These older cards remain addressable by ID in review history.
+const referenceOnlyWordIds = new Set([
+  'jmdict:1579840:十:と',
+  'jmdict:1785260:太山:たいざん',
+  'jmdict:1173340:餌:え',
+  'jmdict:1177180:煙:けむ',
+  'jmdict:1153670:廉い:やすい',
+  'jmdict:1154330:冥い:くらい',
+  'jmdict:1158160:遷す:うつす',
+  'jmdict:1089910:尼羅:ないる',
+  'jmdict:1126030:英斤:ぽんど',
+  'jmdict:1176960:演舌:えんぜつ',
+]);
+
+const teachingWordRows = [
+  ["teaching-shita", "舌", "した", "Tongue (the organ in the mouth)", ["した"]],
+  ["teaching-esa","餌","えさ","Animal feed or bait",["えさ"]],
+  ["teaching-kemuri","煙","けむり","Smoke from a fire",["けむり"]],
+  ["teaching-renka","廉価","れんか","Low price",["れん","か"]],
+  ["teaching-meifuku","冥福","めいふく","Repose of the departed",["めい","ふく"]],
+  ["teaching-hensen","変遷","へんせん","Changes over time",["へん","せん"]],
+  ["teaching-nisou","尼僧","にそう","Buddhist nun",["に","そう"]],
+  ["teaching-ikkin","一斤","いっきん","One loaf of sliced bread",["いっ","きん"]],
+];
+
 // Explicit teaching examples take precedence over import order.
 const teachingForms = new Set(['太い','太陽','大きい','大学','小さい','小学校','生きる','生まれる','生活','学生']);
 export function writingPriority(word) {
+  if (word.id.startsWith('teaching-')) return 3;
   if ((word.dictionaryPriority?.usageFlags ?? []).length || word.spelling === '太山') return -1;
   if (word.spelling === '十') return word.reading === 'じゅう' ? 3 : -1;
   if (teachingForms.has(word.spelling) && word.verifiedParts) return 3;
@@ -76,12 +102,14 @@ export function writingPriority(word) {
 }
 
 // Optional reading parts align with each written code point, including kana.
-export const words = [...wordRows, ...gradeVocabulary].map(([id, spelling, reading, meaning, readingParts]) => {
+export const words = [...wordRows, ...gradeVocabulary, ...teachingWordRows].map(([id, spelling, reading, meaning, readingParts]) => {
   const characters = [...new Set(spelling)].filter(character => curriculumGrades.has(character));
   const details = wordDetails[id] ?? {};
   const mapped = readingMappings[id] ?? details.verifiedParts;
-  const readingMappingSource = readingParts ? (id.startsWith('jmdict:') ? 'KANJIDIC2 alignment' : 'Starter deck') :
+  const readingMappingSource = readingParts ? (id.startsWith('jmdict:') ? 'KANJIDIC2 alignment' : 'Manually aligned') :
     mapped ? furiganaSource : null;
   return { ...details, id, spelling, reading, meaning, readingParts: readingParts ?? mapped, readingMappingSource, characters,
     grades: [...new Set(characters.map(character => curriculumGrades.get(character)))] };
 });
+
+export const writingWords = words.filter(word => !referenceOnlyWordIds.has(word.id));
