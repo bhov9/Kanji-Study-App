@@ -66,16 +66,18 @@ export function unlockedGrade(characters) {
   return groups.find(group => group.characters.some(character => !characters[character]))?.grade ?? groups.length;
 }
 
+const studyTargetsFor = word => word.studyTargets ?? word.characters;
+
 export function chooseWord(words, progress, now, random = Math.random, priority = () => 0) {
   const { characters, reviews } = progress;
   const grade = unlockedGrade(characters);
   const matching = eligible => words.map(word => ({
     word,
-    targets: word.characters.filter(character => eligible.has(character)),
+    targets: studyTargetsFor(word).filter(character => eligible.has(character)),
   })).filter(candidate => candidate.targets.length);
   const fresh = new Set();
   const due = new Set();
-  for (const character of new Set(words.flatMap(word => word.characters))) {
+  for (const character of new Set(words.flatMap(studyTargetsFor))) {
     const state = characters[character];
     if (!state && curriculumGrades.get(character) === grade) fresh.add(character);
     if (isDue(state, now)) due.add(character);
