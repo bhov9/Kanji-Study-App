@@ -110,6 +110,8 @@ function showWord(focus = false) {
   updateStats();
   selections.clear();
   byId('answer').hidden = true;
+  byId('study-tools').open = false;
+  byId('study-tools-content').replaceChildren();
   byId('word-answer').hidden = true;
   byId('reading').hidden = false;
   byId('characters').replaceChildren();
@@ -165,6 +167,7 @@ function navigate(nextView) {
   updateStats();
   if (view === 'menu') byId('menu-title').focus({ preventScroll: true });
   if (view === 'study') {
+    byId('study-controls').open = false;
     if (!selections.size && !handwriting.hasDraft()) showWord(true);
     else byId(byId('answer').hidden ? 'reading' : 'word-answer').focus();
   }
@@ -333,10 +336,17 @@ function renderCharacter(character, writingBox) {
       controls.append(button);
     }
     card.append(node('p', `Last Grade: ${lastGradeLabel(progress.characters[character])}`, 'last-grade'), controls);
-    card.append(createGuidedPractice(character), createStrokeOrder(character));
   }
-  card.append(renderKanjiDetails(character), characterFeedback(studyFeedbackContext(character)));
   return card;
+}
+
+function renderCharacterTools(character) {
+  const tools = node('section', '', 'character-tools');
+  const heading = node('h3', character, 'character-tools-heading');
+  heading.lang = 'ja';
+  tools.append(heading, createGuidedPractice(character), createStrokeOrder(character),
+    renderKanjiDetails(character), characterFeedback(studyFeedbackContext(character)));
+  return tools;
 }
 
 function renderWordFurigana(word) {
@@ -362,6 +372,8 @@ function revealAnswer() {
   byId('reading').hidden = true;
   byId('characters').replaceChildren(...current.targets.map(character =>
     renderCharacter(character, writingBoxes.get(character))));
+  byId('study-tools-content').replaceChildren(...current.targets.map(renderCharacterTools));
+  byId('study-tools').open = false;
   byId('answer').hidden = false;
   renderExample(byId('word-example'), exampleFor(current.word.id), current.word, true);
   byId('show-answer').hidden = true;

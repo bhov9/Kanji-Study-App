@@ -115,16 +115,21 @@ layout: none
     </section>
     <dialog id="plan-dialog" aria-labelledby="plan-title"><form method="dialog" class="dialog-header"><h2 id="plan-title"></h2><button class="quiet">Close</button></form><ul id="plan-items"></ul></dialog>
     <section id="study-view" aria-label="Study" hidden>
-      <div class="view-bar">
-        <button class="quiet" data-section="Kanji" type="button">Back to Kanji</button>
-        <button id="skip-word" class="quiet" type="button" hidden>Skip</button>
-        <button id="open-feedback" class="quiet" type="button">Feedback</button>
-      </div>
-      <div class="stats" aria-label="Study progress">
-        <div><strong id="due">0</strong><span>Due</span></div>
-        <div><strong id="today">0</strong><span>Reviewed today</span></div>
-        <div><strong id="memorized">0</strong><span>Memorized</span></div>
-      </div>
+      <details id="study-controls" class="study-disclosure">
+        <summary>Progress &amp; navigation</summary>
+        <div class="study-controls-content">
+          <div class="view-bar">
+            <button class="quiet" data-section="Kanji" type="button">Back to Kanji</button>
+            <button id="skip-word" class="quiet" type="button" hidden>Skip</button>
+            <button id="open-feedback" class="quiet" type="button">Feedback</button>
+          </div>
+          <div class="stats" aria-label="Study progress">
+            <div><strong id="due">0</strong><span>Due</span></div>
+            <div><strong id="today">0</strong><span>Reviewed today</span></div>
+            <div><strong id="memorized">0</strong><span>Memorized</span></div>
+          </div>
+        </div>
+      </details>
       <section class="card" aria-label="Vocabulary prompt">
         <h2 id="reading" lang="ja" tabindex="-1"></h2>
         <div id="word-answer" class="word-answer" lang="ja" tabindex="-1" hidden></div>
@@ -148,6 +153,10 @@ layout: none
         <section id="answer" aria-label="Answer and grading" hidden>
           <div id="characters"></div>
           <button id="next" class="primary" type="button" disabled>Next Word</button>
+          <details id="study-tools" class="study-disclosure study-tools-disclosure">
+            <summary>More study tools</summary>
+            <div id="study-tools-content"></div>
+          </details>
         </section>
       </section>
     </section>
