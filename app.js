@@ -11,12 +11,13 @@ import { setupHandwriting } from './handwriting.js';
 import { createGuidedPractice } from './guided-practice.js';
 import { kanjiReference } from './kanji-reference.js';
 import { readingCue } from './reading-cue.js';
+import { wordFuriganaParts } from './word-furigana.js';
 import { appendDictionaryReadings } from './dictionary-readings.js';
 import { createStrokeOrder } from './stroke-order.js';
 import { setupProgressEditor } from './progress-editor.js';
 import {
   applyMemorization, chooseWord, freshProgress, isDue, lastGradeLabel, markMemorized, minimumIncorrectSeparation,
-  parseProgress, reactivate, startOfDay, submitWord, unlockedGrade,
+  parseProgress, reactivate, startOfDay, submitWord, unlockedGrade, skipWord,
 } from './study.js';
 
 const byId = id => document.getElementById(id);
@@ -109,11 +110,13 @@ function showWord(focus = false) {
   updateStats();
   selections.clear();
   byId('answer').hidden = true;
-  byId('spelling').textContent = '';
+  byId('word-answer').hidden = true;
+  byId('reading').hidden = false;
   byId('characters').replaceChildren();
   byId('word-example').hidden = true;
   message('tested-positions', '');
   byId('next').disabled = true;
+  byId('skip-word').disabled = true;
   if (view !== 'study') {
     current = null;
     handwriting.reset([]);
@@ -124,8 +127,9 @@ function showWord(focus = false) {
   current = storageReadable ? chooseWord(deck, progress, now) : null;
   handwriting.reset(current?.targets ?? []);
   byId('show-answer').hidden = !current;
+  byId('skip-word').hidden = !current;
+  byId('skip-word').disabled = !current;
   byId('check-reviews').hidden = Boolean(current || !storageReadable);
-  byId('prompt-label').hidden = !current;
   byId('instruction').hidden = !current;
   const reading = byId('reading');
   if (current) {
@@ -162,7 +166,7 @@ function navigate(nextView) {
   if (view === 'menu') byId('menu-title').focus({ preventScroll: true });
   if (view === 'study') {
     if (!selections.size && !handwriting.hasDraft()) showWord(true);
-    else byId(byId('answer').hidden ? 'reading' : 'spelling').focus();
+    else byId(byId('answer').hidden ? 'reading' : 'word-answer').focus();
   }
   if (view === 'hiragana') hiragana.open();
   if (view === 'kids' || view === 'hiragana') byId(view + '-title').focus({ preventScroll: true });
@@ -300,23 +304,16 @@ function renderCharacter(character, writingBox) {
   glyph.lang = 'ja';
   const meanings = kanjiReference[character]?.meanings ?? [];
   const answer = node('div', '', writingBox ? 'writing-correct' : 'character-answer');
-  if (writingBox) answer.append(node('span', 'Answer'));
   answer.append(glyph);
   if (meanings.length) answer.append(node('span', meanings.join('; '), 'character-meaning'));
-  const isTarget = current.targets.includes(character);
-  const status = node('span', isTarget ? (progress.characters[character] ? 'Due for review' : '') :
-    progress.characters[character]?.memorized ? 'Memorized' : 'Not scheduled for this word', 'character-status');
-  status.hidden = !status.textContent;
   if (writingBox) {
     const comparison = node('div', '', 'writing-comparison');
     comparison.append(writingBox, answer);
-    card.append(comparison, status);
+    card.append(comparison);
   } else {
-    const header = node('div', '', 'character-head');
-    header.append(answer, status);
-    card.append(header);
+    card.append(answer);
   }
-  if (isTarget) {
+  if (current.targets.includes(character)) {
     const controls = node('div', '', 'grades');
     controls.setAttribute('role', 'group');
     controls.setAttribute('aria-label', `Grade ${character}`);
@@ -342,22 +339,53 @@ function renderCharacter(character, writingBox) {
   return card;
 }
 
+function renderWordFurigana(word) {
+  const answer = byId('word-answer');
+  answer.lang = 'ja';
+  answer.replaceChildren(...wordFuriganaParts(word).map(part => {
+    if (part.text !== undefined) return document.createTextNode(part.text);
+    const ruby = document.createElement('ruby');
+    const base = document.createElement('rb');
+    base.textContent = part.kanji;
+    const reading = document.createElement('rt');
+    reading.textContent = part.reading;
+    ruby.append(base, reading);
+    return ruby;
+  }));
+}
+
 function revealAnswer() {
   if (!current || !byId('answer').hidden) return;
   const writingBoxes = handwriting.reveal();
-  byId('spelling').textContent = current.word.spelling;
-  byId('spelling').classList.toggle('screen-reader-only', writingBoxes.size > 0);
-  byId('characters').replaceChildren(...current.word.characters.map(character =>
+  renderWordFurigana(current.word);
+  byId('word-answer').hidden = false;
+  byId('reading').hidden = true;
+  byId('characters').replaceChildren(...current.targets.map(character =>
     renderCharacter(character, writingBoxes.get(character))));
   byId('answer').hidden = false;
   renderExample(byId('word-example'), exampleFor(current.word.id), current.word, true);
   byId('show-answer').hidden = true;
   byId('instruction').hidden = true;
-  byId('spelling').focus();
+  byId('word-answer').focus();
 }
 
 byId('show-answer').addEventListener('click', revealAnswer);
 byId('check-writing').addEventListener('click', revealAnswer);
+
+byId('skip-word').addEventListener('click', async () => {
+  if (submitting || !current) return;
+  submitting = true;
+  byId('skip-word').disabled = true;
+  try {
+    if (await save(skipWord(progress, current))) showWord(true);
+  } catch {
+    message('status', 'This word is no longer eligible to skip. The study prompt has been refreshed.');
+    showWord();
+  } finally {
+    submitting = false;
+    byId('skip-word').disabled = !current;
+  }
+});
 
 byId('next').addEventListener('click', async () => {
   if (submitting || selections.size !== current?.targets.length) return;

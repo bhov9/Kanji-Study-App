@@ -46,14 +46,14 @@ button:focus-visible, summary:focus-visible, input:focus-visible, a:focus-visibl
 .eyebrow { color: var(--crimson); text-transform: uppercase; letter-spacing: .1em; font-size: .875rem; font-weight: 750; }
 #reading { font-size: clamp(2rem, 10vw, 3.6rem); line-height: 1.2; margin: 1.25rem 0 .4rem; overflow-wrap: anywhere; }
 #reading:not([lang]) { font-size: 1.8rem; }
+.word-answer { margin: .35rem 0 1rem; font: 650 clamp(2.8rem, 14vw, 4.7rem)/1.2 var(--mincho); overflow-wrap: anywhere; }
+.word-answer ruby { ruby-align: center; ruby-position: over; }
+.word-answer rt { font: 500 .38em/1.1 var(--mincho); color: var(--muted); }
 #meaning { font-size: 1.15rem; margin: 0 0 1.1rem; }
 #instruction, .offline { color: var(--muted); }
 .primary { width: 100%; background: var(--indigo); color: #fffcf5; min-height: 52px; border-color: var(--indigo); }
-#spelling { font-size: clamp(3rem, 15vw, 5rem); margin: .4rem 0 1rem; line-height: 1.2; }
 .character { text-align: left; border: 1px solid var(--line); border-radius: .35rem; padding: .8rem; margin-bottom: .85rem; background: #f7eedf; }
-.character-head { display: flex; align-items: center; gap: .75rem; justify-content: space-between; }
 .glyph { font-size: 2rem; line-height: 1.2; font-weight: 650; }
-.character-status { font-size: .875rem; color: var(--muted); text-align: right; }
 .grades { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; margin-top: .65rem; }
 .last-grade { margin: .65rem 0 0; color: var(--muted); font-size: .875rem; }
 .grades button { position: relative; font-size: .875rem; padding-inline: .12rem; }
@@ -259,7 +259,8 @@ dialog::backdrop { background: #292219a0; }
 @media (forced-colors: active) {
   #reading u { text-decoration: underline; }
 }
-.okurigana { color: var(--muted); }
+.reading-kanji-part { color: var(--ink); font-weight: 700; }
+.okurigana { color: var(--muted); font-weight: 400; }
 #tested-positions { margin: .45rem 0 .65rem; color: var(--muted); }
 .stroke-order { margin-block: .4rem .65rem; }
 .stroke-content { padding: .65rem; background: var(--card); border: 1px solid var(--line); border-radius: .35rem; text-align: center; }
@@ -319,7 +320,6 @@ dialog::backdrop { background: #292219a0; }
 #dict-content h3 { font: 700 2rem var(--mincho); }
 #dict-content li { margin-bottom: .6rem; }
 #dict-content button { margin: .15rem; }
-#spelling.screen-reader-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 .grades button, .writing-comparison .writing-tools button { min-height: 46px; padding-block: .55rem; }
 #vocab-list small, #vocab-answer small, .vocabulary-examples small { display: block; margin-bottom: .4rem; }
 #vocab-front { font-size: 2.5rem; margin: 1rem 0; }

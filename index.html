@@ -117,6 +117,7 @@ layout: none
     <section id="study-view" aria-label="Study" hidden>
       <div class="view-bar">
         <button class="quiet" data-section="Kanji" type="button">Back to Kanji</button>
+        <button id="skip-word" class="quiet" type="button" hidden>Skip</button>
         <button id="open-feedback" class="quiet" type="button">Feedback</button>
       </div>
       <div class="stats" aria-label="Study progress">
@@ -125,8 +126,8 @@ layout: none
         <div><strong id="memorized">0</strong><span>Memorized</span></div>
       </div>
       <section class="card" aria-label="Vocabulary prompt">
-        <p id="prompt-label" class="eyebrow">Write from memory</p>
         <h2 id="reading" lang="ja" tabindex="-1"></h2>
+        <div id="word-answer" class="word-answer" lang="ja" tabindex="-1" hidden></div>
         <p id="tested-positions" hidden></p>
         <p id="meaning"></p>
         <button id="check-reviews" class="primary" type="button" hidden>Check for Reviews</button>
@@ -135,7 +136,7 @@ layout: none
           <details class="example-translation"><summary>English translation</summary><p></p></details>
           <details class="example-history" hidden><summary>Historical context</summary><p></p><ul></ul></details>
         </aside>
-        <p id="instruction">Write from memory on paper or on your screen.</p>
+        <p id="instruction">Write on paper or in the writing area.</p>
         <div class="answer-actions">
           <button id="write" type="button" aria-controls="handwriting" aria-expanded="false" hidden>Write</button>
           <button id="show-answer" class="primary" type="button">Show Answer</button>
@@ -145,7 +146,6 @@ layout: none
           <button id="check-writing" class="primary" type="button">Show Answer</button>
         </section>
         <section id="answer" aria-label="Answer and grading" hidden>
-          <h3 id="spelling" lang="ja" tabindex="-1"></h3>
           <div id="characters"></div>
           <button id="next" class="primary" type="button" disabled>Next Word</button>
         </section>

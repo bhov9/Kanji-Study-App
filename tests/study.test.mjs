@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { curriculumGrades, groups } from '../curriculum.js';
 import { words } from '../data.js';
-import { applyMemorization, chooseWord, freshProgress, lastGradeLabel, parseProgress, reactivate, submitWord } from '../study.js';
+import { applyMemorization, chooseWord, freshProgress, lastGradeLabel, parseProgress, reactivate, skipWord, submitWord } from '../study.js';
 
 const now = new Date(2026, 10, 20, 12).getTime();
 const minute = 60_000;
@@ -109,7 +109,7 @@ test('v2 migration reconstructs streaks, ignores practice grades and discards FS
       山: { card: null, due: now + minute, memorized: false, introducedAt: now } },
   };
   const progress = parseProgress(JSON.stringify(legacy));
-  assert.equal(progress.version, 3);
+  assert.equal(progress.version, 4);
   assert.equal(progress.newPerDay, 0);
   assert.deepEqual(progress.reviews, reviews);
   assert.equal(progress.characters['火'].correctStreak, 2);
@@ -119,4 +119,53 @@ test('v2 migration reconstructs streaks, ignores practice grades and discards FS
   assert.deepEqual(parseProgress(JSON.stringify(progress)), progress);
   progress.characters['火'].correctStreak = 7;
   assert.throws(() => parseProgress(JSON.stringify(progress)));
+});
+
+test('skipping postpones a kanji for ten subsequently graded kanji and persists across reloads', () => {
+  const deck = groups[0].characters.slice(0, 12).map(character => ({
+    id: character, characters: [character], studyTargets: [character],
+  }));
+  const skipped = deck[0];
+  const initial = freshProgress();
+  const deferred = skipWord(initial, { word: skipped, targets: skipped.studyTargets }, now);
+  assert.deepEqual(deferred.characters, initial.characters);
+  assert.deepEqual(deferred.reviews, initial.reviews);
+  assert.deepEqual(deferred.skipped, [{ character: skipped.characters[0], releaseAfter: 10 }]);
+  let progress = parseProgress(JSON.stringify(deferred));
+  assert.equal(chooseWord([skipped], progress, now), null);
+
+  for (const entry of deck.slice(1, 10)) {
+    progress = submit(progress, { word: entry, targets: entry.studyTargets }, now, 'incorrect');
+    assert.equal(chooseWord([skipped], progress, now), null);
+  }
+  const tenth = deck[10];
+  progress = submit(progress, { word: tenth, targets: tenth.studyTargets }, now, 'incorrect');
+  assert.deepEqual(chooseWord([skipped], progress, now).targets, skipped.studyTargets);
+  assert.deepEqual(parseProgress(JSON.stringify(progress)), progress);
+});
+
+test('skip spacing counts review cards and new cards, but excludes ungraded practice', () => {
+  const entries = groups[0].characters.slice(0, 12).map(character => ({ id: character, characters: [character] }));
+  const target = entries[0];
+  let progress = skipWord(freshProgress(), { word: target, targets: target.characters }, now);
+  const reviewed = submit(progress, { word: entries[1], targets: entries[1].characters }, now, 'correct');
+  const practice = { word: entries[1], targets: entries[1].characters, practice: true };
+  assert.equal(submitWord(reviewed, practice, new Map([[entries[1].characters[0], 'correct']]), now), reviewed);
+  assert.equal(chooseWord([target], reviewed, now), null);
+  progress = reviewed;
+  for (const entry of entries.slice(2, 11)) {
+    progress = submit(progress, { word: entry, targets: entry.characters }, now, 'incorrect');
+  }
+  assert.deepEqual(chooseWord([target], progress, now).targets, target.characters);
+});
+
+test('version 3 progress migrates without changing study history', () => {
+  const previous = freshProgress();
+  previous.version = 3;
+  delete previous.skipped;
+  const migrated = parseProgress(JSON.stringify(previous));
+  assert.equal(migrated.version, 4);
+  assert.deepEqual(migrated.skipped, []);
+  assert.deepEqual(migrated.reviews, previous.reviews);
+  assert.deepEqual(migrated.characters, previous.characters);
 });

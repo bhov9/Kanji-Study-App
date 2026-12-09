@@ -6,8 +6,9 @@ const correctIntervals = [1, 3, 7, 14, 28, 28];
 const maxDate = 8.64e15;
 
 export const minimumIncorrectSeparation = 10;
+export const minimumSkippedSeparation = 10;
 export const freshProgress = () => ({
-  version: 3, newPerDay: 5, characters: {}, reviews: [],
+  version: 4, newPerDay: 5, characters: {}, reviews: [], skipped: [],
 });
 
 export function startOfDay(now) {
@@ -70,10 +71,12 @@ const studyTargetsFor = word => word.studyTargets ?? word.characters;
 
 export function chooseWord(words, progress, now, random = Math.random, priority = () => 0) {
   const { characters, reviews } = progress;
+  const tested = progress.reviews.filter(review => !review.practice).length;
+  const skipped = new Set((progress.skipped ?? []).filter(item => item.releaseAfter > tested)
+    .map(item => item.character));
   const grade = unlockedGrade(characters);
   const matching = eligible => words.map(word => ({
-    word,
-    targets: studyTargetsFor(word).filter(character => eligible.has(character)),
+    word, targets: studyTargetsFor(word).filter(character => eligible.has(character) && !skipped.has(character)),
   })).filter(candidate => candidate.targets.length);
   const fresh = new Set();
   const due = new Set();
@@ -156,7 +159,22 @@ export function submitWord(progress, prompt, selections, at = Date.now()) {
     reviews.push({ wordId: word.id, character, outcome, at, due: schedule.due });
   }
   releaseMissedReviews(characters, reviews);
-  return { ...progress, characters, reviews };
+  const tested = reviews.filter(review => !review.practice).length;
+  return { ...progress, characters, reviews,
+    skipped: (progress.skipped ?? []).filter(item => item.releaseAfter > tested) };
+}
+
+export function skipWord(progress, prompt, at = Date.now()) {
+  if (!prompt?.targets?.length || prompt.targets.some(character =>
+    !isKanji(character) || progress.characters[character] && !isDue(progress.characters[character], at))) {
+    throw new Error('The word has no eligible kanji to skip');
+  }
+  const tested = progress.reviews.filter(review => !review.practice).length;
+  const skipped = (progress.skipped ?? []).filter(item => item.releaseAfter > tested);
+  const existing = new Set(skipped.map(item => item.character));
+  const additions = prompt.targets.filter(character => !existing.has(character))
+    .map(character => ({ character, releaseAfter: tested + minimumSkippedSeparation }));
+  return { ...progress, skipped: [...skipped, ...additions] };
 }
 
 export function applyMemorization(progress, changes, now = Date.now()) {
@@ -199,6 +217,10 @@ function validCard(card) {
 }
 
 function migrateLegacy(data) {
+  if (data.version === 3) {
+    return { ...freshProgress(), newPerDay: data.newPerDay, characters: data.characters,
+      reviews: data.reviews, skipped: [] };
+  }
   const schedules = new Map();
   const introduced = new Map();
   const orderedReviews = [...data.reviews].sort((a, b) => a.at - b.at);
@@ -243,7 +265,7 @@ export function parseProgress(raw) {
   const statesValid = data?.characters && typeof data.characters === 'object' &&
     !Array.isArray(data.characters) && Object.entries(data.characters).every(([character, state]) =>
       isKanji(character) && state && typeof state.memorized === 'boolean' &&
-      (data.version === 3 ? validStreak(state) : (state.memorized ? state.due === null : isDate(state.due)) &&
+      ([3, 4].includes(data.version) ? validStreak(state) : (state.memorized ? state.due === null : isDate(state.due)) &&
       (legacy ? isCount(state.level) && state.level <= 7 :
         (state.introducedAt === null || isDate(state.introducedAt)) && validCard(state.card) &&
         (state.browserOnly === undefined || (state.browserOnly === true &&
@@ -254,9 +276,13 @@ export function parseProgress(raw) {
     (review.practice === undefined || (!legacy && review.practice === true)) &&
     (review.outcome === 'memorized' ? review.due === null :
       isDate(review.due) || (review.due === null &&
-        (review.practice === true || (data.version === 3 && review.outcome === 'incorrect')))));
-  if ((!legacy && (![2, 3].includes(data?.version) || !validNewPerDay(data.newPerDay))) || !statesValid || !reviewsValid) {
+        (review.practice === true || ([3, 4].includes(data.version) && review.outcome === 'incorrect')))));
+  const skippedValid = data.version !== 4 || Array.isArray(data.skipped) &&
+    data.skipped.every(item => item && isKanji(item.character) && isCount(item.releaseAfter)) &&
+    new Set(data.skipped.map(item => item.character)).size === data.skipped.length;
+  if ((!legacy && (![2, 3, 4].includes(data?.version) || !validNewPerDay(data.newPerDay))) ||
+    !statesValid || !reviewsValid || !skippedValid) {
     throw new Error('Unrecognized progress data');
   }
-  return data.version === 3 ? data : migrateLegacy(data);
+  return data.version === 4 ? data : migrateLegacy(data);
 }

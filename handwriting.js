@@ -83,20 +83,18 @@ export function setupHandwriting() {
     if (release && pad.canvas.hasPointerCapture(pointer)) pad.canvas.releasePointerCapture(pointer);
   }
 
-  function makePad(character, index) {
+  function makePad(character) {
     const box = document.createElement('div');
     box.className = 'writing-pad';
-    const label = document.createElement('span');
-    label.textContent = `Box ${index + 1}`;
     const canvas = document.createElement('canvas');
     canvas.className = 'handwriting-surface';
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', `Writing box ${index + 1}`);
+    canvas.setAttribute('aria-label', `Writing area for ${character}`);
     const tools = document.createElement('div');
     tools.className = 'writing-tools';
     tools.setAttribute('role', 'group');
-    tools.setAttribute('aria-label', `Controls for writing box ${index + 1}`);
-    box.append(label, canvas, tools);
+    tools.setAttribute('aria-label', `Writing controls for ${character}`);
+    box.append(canvas, tools);
     const pad = { character, canvas, box, strokes: [], frame: 0 };
     function addControl(text, change) {
       const button = document.createElement('button');

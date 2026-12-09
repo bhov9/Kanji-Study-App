@@ -9,7 +9,7 @@ const appShell = [
   './manifest.webmanifest', './icons/jinchu-apple.png', './icons/jinchu-192.png', './icons/jinchu-512.png',
   './stroke-data/KANJIVG-LICENSE.txt', './licenses/CC-BY-SA-4.0.txt',
   './kids/hiragana/board.js', './kids/hiragana/style.css', './kids/hiragana/clips.js', './kids/hiragana/clips.bin',
-  './browser.js', './curriculum.js', './kanji-reference.js',
+  './browser.js', './curriculum.js', './kanji-reference.js', './word-furigana.js',
   './art/war-camp.webp', './examples.js',
   './handwriting.js', './guided-practice.js',
   './reading-cue.js', './stroke-order.js',

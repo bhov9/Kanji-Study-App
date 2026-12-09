@@ -16,19 +16,6 @@ export function appendDictionaryReadings(container, reference, headingTag, chara
   const official = officialExamples[character];
   if (official) {
     field('Stroke count', String(official.strokes));
-    if (official.examples.length) {
-      const panel = document.createElement('section');
-      const heading = document.createElement(headingTag);
-      heading.textContent = 'Official Jōyō readings and examples';
-      panel.append(heading);
-      for (const [reading, examples] of official.examples) {
-        const line = document.createElement('p');
-        line.lang = 'ja';
-        line.textContent = reading + ' · ' + examples.join('、');
-        panel.append(line);
-      }
-      container.append(panel);
-    }
   }
   if (character === '十') field('Recommended study order', '1. じゅう (on) · 2. と (kun)');
   if (character === '井') field('Reading in context', '天井（てんじょう） · ショウ is voiced to じょう in this word.');
@@ -46,7 +33,10 @@ export function appendDictionaryReadings(container, reference, headingTag, chara
     readings.forEach((reading, index) => {
       if (index) value.append('、');
       const { stem, okurigana } = splitKunReading(reading);
-      value.append(stem);
+      const kanjiPart = document.createElement('span');
+      kanjiPart.className = 'reading-kanji-part';
+      kanjiPart.textContent = stem;
+      value.append(kanjiPart);
       if (okurigana) {
         const suffix = document.createElement('span');
         suffix.className = 'okurigana';
