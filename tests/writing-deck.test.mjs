@@ -35,3 +35,11 @@ test('an existing review for 開 uses 開く in primary mode and can use 開発 
   assert.ok(multipleWritingDeck.some(word => word.spelling === '太陽' && word.studyTargets.includes('太')));
   assert.ok(multipleWritingDeck.every(word => word.spelling !== '十' || word.reading === 'じゅう'));
 });
+
+test('宮 uses the common standalone reading みや as its primary writing prompt', () => {
+  const prompt = primaryWritingDeck.find(word => word.studyTargets.includes('宮'));
+  assert.ok(prompt);
+  assert.equal(prompt.spelling, '宮');
+  assert.equal(prompt.reading, 'みや');
+  assert.deepEqual(prompt.readingParts, ['みや']);
+});

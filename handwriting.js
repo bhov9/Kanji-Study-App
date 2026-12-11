@@ -3,7 +3,6 @@ export function setupHandwriting() {
   const toggle = id('write');
   const panel = id('handwriting');
   const grid = id('writing-boxes');
-  const check = id('check-writing');
   let pads = [];
   let active;
   let writingMode = false;
@@ -144,7 +143,6 @@ export function setupHandwriting() {
     const open = pads.length > 0 && (writingMode || (revealed && pads.some(pad => pad.strokes.length)));
     panel.hidden = !open;
     grid.hidden = revealed;
-    check.hidden = revealed;
     toggle.hidden = revealed || !pads.length;
     toggle.setAttribute('aria-expanded', String(open && !revealed));
   }

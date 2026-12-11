@@ -50,7 +50,7 @@ button:focus-visible, summary:focus-visible, input:focus-visible, a:focus-visibl
 .word-answer ruby { ruby-align: center; ruby-position: over; }
 .word-answer rt { font: 500 .38em/1.1 var(--mincho); color: var(--muted); }
 #meaning { font-size: 1.15rem; margin: 0 0 1.1rem; }
-#instruction, .offline { color: var(--muted); }
+.offline { color: var(--muted); }
 .primary { width: 100%; background: var(--indigo); color: #fffcf5; min-height: 52px; border-color: var(--indigo); }
 .character { text-align: left; border: 1px solid var(--line); border-radius: .35rem; padding: .8rem; margin-bottom: .85rem; background: #f7eedf; }
 .glyph { font-size: 2rem; line-height: 1.2; font-weight: 650; }
@@ -173,7 +173,6 @@ dialog::backdrop { background: #292219a0; }
 .study-controls-content .stats { margin: .35rem 0 .5rem; }
 .study-tools-disclosure { margin-top: .75rem; }
 .character-tools { padding: .65rem .8rem; border-top: 1px solid var(--line); }
-.character-tools-heading { margin: 0 0 .4rem; font: 650 1.3rem/1.2 var(--mincho); }
 #browser-title { margin: 1.25rem 0 .25rem; font-family: var(--serif); }
 #browser-summary { margin: 0 0 1rem; }
 .grade-groups { display: grid; gap: .75rem; }
@@ -270,7 +269,6 @@ dialog::backdrop { background: #292219a0; }
 .writing-pad canvas:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 .writing-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; }
 .writing-tools button { font-size: .875rem; touch-action: manipulation; }
-#check-writing { margin-top: .7rem; }
 .writing-comparison {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(4.5rem, .65fr);

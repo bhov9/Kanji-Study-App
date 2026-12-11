@@ -132,7 +132,6 @@ function showWord(focus = false) {
   byId('skip-word').hidden = !current;
   byId('skip-word').disabled = !current;
   byId('check-reviews').hidden = Boolean(current || !storageReadable);
-  byId('instruction').hidden = !current;
   const reading = byId('reading');
   if (current) {
     reading.lang = 'ja';
@@ -342,9 +341,7 @@ function renderCharacter(character, writingBox) {
 
 function renderCharacterTools(character) {
   const tools = node('section', '', 'character-tools');
-  const heading = node('h3', character, 'character-tools-heading');
-  heading.lang = 'ja';
-  tools.append(heading, createGuidedPractice(character), createStrokeOrder(character),
+  tools.append(createGuidedPractice(character), createStrokeOrder(character),
     renderKanjiDetails(character), characterFeedback(studyFeedbackContext(character)));
   return tools;
 }
@@ -377,12 +374,10 @@ function revealAnswer() {
   byId('answer').hidden = false;
   renderExample(byId('word-example'), exampleFor(current.word.id), current.word, true);
   byId('show-answer').hidden = true;
-  byId('instruction').hidden = true;
   byId('word-answer').focus();
 }
 
 byId('show-answer').addEventListener('click', revealAnswer);
-byId('check-writing').addEventListener('click', revealAnswer);
 
 byId('skip-word').addEventListener('click', async () => {
   if (submitting || !current) return;

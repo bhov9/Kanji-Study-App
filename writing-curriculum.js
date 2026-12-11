@@ -279,7 +279,7 @@ export const primaryWritingIds = {
   究: "writing:究",
   急: "school-writing:急",
   級: "school-writing:級",
-  宮: "jmdict:1364500:神宮:じんぐう",
+  宮: "writing:宮",
   球: "jmdict:1420970:地球:ちきゅう",
   去: "jmdict:1310800:死去:しきょ",
   橋: "jmdict:1237410:橋:はし",
@@ -2153,6 +2153,7 @@ export const primaryWritingIds = {
 };
 
 export const writingExampleRows = [
+  ["writing:宮","宮","みや","A shrine or palace",["みや"]],
   ["writing-homophone:談","相談","そうだん","Talking something over or asking for advice",["そう","だん"]],
   ["writing-homophone:震","震える","ふるえる","To tremble or shake",["ふる","え","る"]],
   ["writing-homophone:置","置く","おく","To put an object down",["お","く"]],
