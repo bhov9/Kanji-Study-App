@@ -1,7 +1,7 @@
 # Kanji-Study-App
 Japanese kanji writing practice
 
-An offline Japanese study app with Vocabulary, Kanji, Grammar and Pronunciation sections. The shared collection currently has 2,052 words and the Kanji browser covers all 2,136 Jōyō kanji. Section plans live in `section-plans.js`. Vocabulary recall records known words by stable word ID in its own local storage namespace. In study mode, write the word from its hiragana and English cue, reveal the spelling, then grade each new or due kanji. A kanji shares one review schedule across all words. The history also records the word shown at each review.
+An offline Japanese study app with Vocabulary, Kanji, Grammar and Pronunciation sections. The Kanji browser covers all 2,136 Jōyō kanji. Its details show up to 15 matched high-frequency words per kanji, ordered by Shiberu's 2026 blended frequency rank. Those matched words are also included in Vocabulary practice; entries with a verified character-aligned reading can appear in Multiple Writing practice. Section plans live in `section-plans.js`. Vocabulary recall records known words by stable word ID in its own local storage namespace. In study mode, write the word from its hiragana and English cue, reveal the spelling, then grade each new or due kanji. A kanji shares one review schedule across all words. The history also records the word shown at each review.
 
 ## Offline dictionary
 
@@ -16,7 +16,7 @@ To reproduce the release, run `python scripts/build_dictionary.py PATH_TO_PINNED
 | `index.html`, `style.css`, `app.js` | Study screen, progress, and backup controls |
 | `data.js` | Vocabulary and reusable kanji breakdowns |
 | `curriculum.js` | The official Jōyō repertoire and seven grade groups |
-| `kanji-reference.js`, `browser.js` | Reference readings and meanings, grade browser, and detail panels |
+| `kanji-reference.js`, `browser.js`, `kanji-vocabulary.js` | Reference readings and meanings, ranked vocabulary, grade browser, and detail panels |
 | `examples.js` | Optional example sentences keyed by stable vocabulary IDs |
 | `study.js` | Scheduling and versioned progress format |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Installation and offline caching |
@@ -60,6 +60,8 @@ See [Sources and license notices](THIRD-PARTY-NOTICES.md) for the bundled assets
 - [Agency for Cultural Affairs official Jōyō list](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/kanji/index.html) and [JIS-to-Unicode cross-reference](https://x0213.org/joyo-kanji-code/index.html)
 - [EDRDG JMdict dictionary project](https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html)
 - [KanjiVG structure reference](https://kanjivg.tagaini.net/)
+
+The ranked kanji vocabulary is built from the 2026 Shiberu Japanese Word Frequency List, matched to common written forms and English senses in the pinned JMdict dictionary. To reproduce it, download the pinned [JmdictFurigana JSON release](https://github.com/Doublevil/JmdictFurigana/releases/download/2.3.1%2B2026-10-25/JmdictFurigana.json) and run `python scripts/build_kanji_vocabulary.py frequency/ja-frequency-2026.tsv PATH_TO_JmdictFurigana.json`. The script checks the source hashes. It writes `kanji-vocabulary.js`; entries without a unique character-level reading split are retained in the ranked list and Vocabulary practice but are not used as segmented writing prompts. See `frequency/README.txt` and [Sources and license notices](THIRD-PARTY-NOTICES.md) for methodology and attribution.
 
 The 2,136 extracted character entries from the Agency for Cultural Affairs PDF match the Unicode cross-reference. The first six groups follow the official MEXT appendix. It lists both 埼 and 崎 in Grade 4, a distinction corrected from the NIER HTML transcription.
 

@@ -210,6 +210,9 @@ dialog::backdrop { background: #292219a0; }
 #detail-content h3 { font-size: 1rem; margin: 1rem 0 .25rem; }
 #detail-content p, #detail-content ul { margin: .3rem 0; line-height: 1.5; overflow-wrap: anywhere; }
 .vocabulary-examples { padding-inline-start: 1.2rem; }
+.frequency-vocabulary li { padding-block: .12rem; }
+.frequency-vocabulary small { color: var(--muted); font-size: .82em; }
+.frequency-vocabulary rt { color: var(--muted); font-size: .72em; }
 .details-actions { display: grid; gap: .5rem; margin-top: 1rem; }
 .detail-review { margin-top: 1rem; padding-top: .35rem; border-top: 1px solid var(--line); }
 .detail-review h3 { margin: .55rem 0; font: 700 1.15rem/1.2 var(--serif); }

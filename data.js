@@ -2,6 +2,7 @@ import { writingExampleRows } from './writing-curriculum.js';
 import { wordDetails } from './word-details.js';
 import { curriculumGrades } from './curriculum.js';
 import { gradeVocabulary } from './grade-vocabulary.js';
+import { frequentVocabulary } from './kanji-vocabulary.js';
 import { furiganaSource, readingMappings } from './reading-mappings.js';
 
 // Stable word IDs are stored in review history. Keep them when editing a word.
@@ -103,13 +104,25 @@ export function writingPriority(word) {
 }
 
 // Optional reading parts align with each written code point, including kana.
-export const words = [...wordRows, ...gradeVocabulary, ...teachingWordRows, ...writingExampleRows].map(([id, spelling, reading, meaning, readingParts]) => {
+const authoredWordRows = [...wordRows, ...gradeVocabulary, ...teachingWordRows, ...writingExampleRows];
+const existingForms = new Set(authoredWordRows.map(([, spelling, reading]) => `${spelling}\u0000${reading}`));
+const frequencyByForm = new Map(frequentVocabulary.map(row => [`${row[2]}\u0000${row[3]}`, row]));
+const frequencyWordRows = frequentVocabulary.map(([rank, perMillion, spelling, reading, meaning, entryId, readingParts]) =>
+  [`frequency:${entryId}:${spelling}:${reading}`, spelling, reading, meaning, readingParts, rank, entryId, perMillion])
+  .filter(([, spelling, reading]) => !existingForms.has(`${spelling}\u0000${reading}`));
+
+export const words = [...authoredWordRows, ...frequencyWordRows].map(([id, spelling, reading, meaning, readingParts, frequencyRank, frequencyEntryId, frequencyPerMillion]) => {
   const characters = [...new Set(spelling)].filter(character => curriculumGrades.has(character));
   const details = wordDetails[id] ?? {};
-  const mapped = readingMappings[id] ?? details.verifiedParts;
-  const readingMappingSource = readingParts ? (id.startsWith('jmdict:') ? 'KANJIDIC2 alignment' : 'Manually aligned') :
+  const frequencyEntry = frequencyByForm.get(`${spelling}\u0000${reading}`);
+  const mapped = readingMappings[id] ?? details.verifiedParts ?? frequencyEntry?.[6];
+  const readingMappingSource = readingParts ? (id.startsWith('frequency:') ? furiganaSource :
+    id.startsWith('jmdict:') ? 'KANJIDIC2 alignment' : 'Manually aligned') :
     mapped ? furiganaSource : null;
   return { ...details, id, spelling, reading, meaning, readingParts: readingParts ?? mapped, readingMappingSource, characters,
+    ...(id.startsWith('frequency:') && (readingParts ?? frequencyEntry?.[6]) ? { verifiedParts: readingParts ?? frequencyEntry[6] } : {}),
+    ...((frequencyRank ?? frequencyEntry?.[0]) ? { frequencyRank: frequencyRank ?? frequencyEntry[0],
+      frequencyEntryId: frequencyEntryId ?? frequencyEntry?.[5], frequencyPerMillion: frequencyPerMillion ?? frequencyEntry?.[1] } : {}),
     grades: [...new Set(characters.map(character => curriculumGrades.get(character)))] };
 });
 

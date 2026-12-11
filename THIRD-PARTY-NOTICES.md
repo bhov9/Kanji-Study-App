@@ -14,6 +14,8 @@ The official example panel adapts the reading-specific example lists from the Ag
 
 ## Dictionary data
 
+- [Shiberu Japanese Word Frequency List 2026](https://shiberu.app/japanese-frequency-list) supplies word ranks and per-million counts. The app retains the original 80,000-row TSV and upstream README in `frequency/`, and `scripts/build_kanji_vocabulary.py` joins the highest-ranked Jōyō-containing words to the local JMdict dictionary. Shiberu's required credit: “Shiberu Japanese Word Frequency List 2026 by Shiberu (https://shiberu.app/japanese-frequency-list), licensed under CC BY 4.0.” Source list: modern web pages, forums/Q&A/reviews, chat, subtitles/captions, and Japanese Wikipedia; the file contains counts, not source text. Its frequency values are blended counts, not a conversation-only ranking.
+
 Copyright © James William Breen and the Electronic Dictionary Research and Development Group (EDRDG). EDRDG’s [dictionary license and attribution terms](https://www.edrdg.org/edrdg/licence.html) permit copying, redistribution, and adaptation under [Creative Commons Attribution-ShareAlike 4.0 International](licenses/CC-BY-SA-4.0.txt). The bundled adaptations below are distributed under the same license.
 
 - [JMdict project documentation](https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html) and [upstream files](https://www.edrdg.org/pub/Nihongo/). `grade-vocabulary.js` selects spellings, readings, and English glosses from `JMdict_b.gz`, formats them as study prompts, and adds kana-to-character alignment where available. The file header records the archive’s SHA-256, and `scripts/import_grade_vocabulary.py` documents the selection and conversion.
@@ -24,6 +26,8 @@ Copyright © James William Breen and the Electronic Dictionary Research and Deve
 The seven added teaching forms and the word-detail layer use the English JMdict snapshot distributed by [jmdict-simplified](https://github.com/scriptin/jmdict-simplified). Glosses, sense-specific parts of speech and usage labels are restricted to the written and spoken form. Reading splits are drawn from JmdictFurigana only where each character aligns and the parts reconstruct the pronunciation. Newspaper frequency bands and form usage labels come from the production JMdict review export. The [source manifest](linguistic-review/word-detail-sources.json) records upstream versions and hashes. These dictionary data adaptations are CC BY-SA 4.0.
 
 The full offline English dictionary is adapted from EDRDG JMdict via jmdict-simplified 3.6.2+20261123231529. Entry IDs, form and sense restrictions, English glosses and usage tags are retained in compressed records. The search and preview indexes are derived from these records. The compound examples combine JMdict common-form markers with JmdictFurigana 2.3.1+2026-10-25. These data and derived indexes are distributed under CC BY-SA 4.0. See the [pinned dictionary manifest](dictionary/3.6.2+20261123231529/manifest.json) and the [furigana source and checksum](linguistic-review/word-detail-sources.json).
+
+`kanji-vocabulary.js` combines the Shiberu frequency ranks with common JMdict spellings and matching JMdict English senses. Unique, character-aligned readings are included only when supported by the pinned JmdictFurigana data; other entries remain usable in Vocabulary practice but are not offered as segmented writing prompts. The rank source and the JMdict-derived fields retain their respective CC BY 4.0 and CC BY-SA 4.0 attributions.
 
 ## Stroke-order data
 

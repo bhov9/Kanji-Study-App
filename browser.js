@@ -1,5 +1,6 @@
 import { createStrokeOrder } from './stroke-order.js';
 import { commonCompounds } from './dictionary-compounds.js';
+import { frequentVocabulary, frequentVocabularyByKanji } from './kanji-vocabulary.js';
 import { groups, curriculumGrades } from './curriculum.js';
 import { kanjiNotes, words, writingPriority } from './data.js';
 import { kanjiReference } from './kanji-reference.js';
@@ -14,6 +15,7 @@ const statuses = {
 const reviewDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const vocabularyByKanji = new Map();
 for (const word of words) {
+  if (word.frequencyRank) continue;
   for (const character of word.characters) {
     if (!vocabularyByKanji.has(character)) vocabularyByKanji.set(character, []);
     vocabularyByKanji.get(character).push(word);
@@ -31,6 +33,28 @@ function element(tag, text, className) {
   return node;
 }
 
+function vocabularyRuby(spelling, reading, parts) {
+  const word = element('span', '', 'ranked-word');
+  word.lang = 'ja';
+  const characters = [...spelling];
+  if (!parts || parts.length !== characters.length) {
+    const ruby = document.createElement('ruby');
+    ruby.append(document.createTextNode(spelling), element('rt', reading));
+    word.append(ruby);
+    return word;
+  }
+  characters.forEach((character, index) => {
+    if (/\p{Script=Han}/u.test(character)) {
+      const ruby = document.createElement('ruby');
+      ruby.append(document.createTextNode(character), element('rt', parts[index]));
+      word.append(ruby);
+    } else {
+      word.append(document.createTextNode(character));
+    }
+  });
+  return word;
+}
+
 function statusLabel(status, text) {
   const label = element('span', text, `status-label ${status}`);
   const marker = element('span', statuses[status][1], 'status-marker');
@@ -39,7 +63,7 @@ function statusLabel(status, text) {
   return label;
 }
 
-export function setupKanjiBrowser(getProgress, canEdit, setMemorized) {
+export function setupKanjiBrowser(getProgress, canEdit, setMemorized, studyVocabulary) {
   const id = name => document.getElementById(name);
   const list = id('grade-groups');
   const grid = id('kanji-grid');
@@ -168,8 +192,28 @@ export function setupKanjiBrowser(getProgress, canEdit, setMemorized) {
     addDetail(content, 'Meanings', reference?.meanings.join(', '));
     appendDictionaryReadings(content, reference, 'h3', character);
     id('detail-feedback').replaceChildren(characterFeedback({ page: 'Browse Kanji', character }));
+    const frequent = frequentVocabularyByKanji[character];
+    if (frequent?.length) {
+      const items = element('ol', '', 'vocabulary-examples frequency-vocabulary');
+      for (const index of frequent) {
+        const [rank, perMillion, spelling, reading, meaning, , parts] = frequentVocabulary[index];
+        const item = element('li', '');
+        item.append(vocabularyRuby(spelling, reading, parts), document.createTextNode(` · ${meaning}`));
+        item.lang = 'ja';
+        item.append(element('small', `Rank ${rank.toLocaleString()} · ${perMillion.toLocaleString()} per million words`));
+        items.append(item);
+      }
+      const practice = element('button', 'Study these words', 'quiet');
+      practice.type = 'button';
+      practice.addEventListener('click', () => {
+        dialog.close();
+        studyVocabulary?.(character);
+      });
+      content.append(element('h3', 'Most common words'), items, practice,
+        element('p', 'Also included in Vocabulary practice. Words with reliable kanji reading splits are available in Multiple Writing practice.', 'muted'));
+    }
     const compounds = commonCompounds[character];
-    if (compounds?.length) {
+    if (!frequent?.length && compounds?.length) {
       const list = element('ul', '', 'vocabulary-examples');
       for (const [word, reading, parts, entryId] of compounds) {
         const item = element('li', word + '（' + reading + '）');
@@ -177,7 +221,7 @@ export function setupKanjiBrowser(getProgress, canEdit, setMemorized) {
         item.append(element('small', [...word].map((c,i) => c + '（' + parts[i] + '）').join(' ') + ' · JMdict ' + entryId));
         list.append(item);
       }
-      content.append(element('h3', 'Common compounds'), list);
+      content.append(element('h3', 'Dictionary examples'), list);
     }
     const examples = vocabularyByKanji.get(character);
     if (examples) {

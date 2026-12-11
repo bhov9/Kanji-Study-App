@@ -1,5 +1,6 @@
 import { setupDictionary } from './dictionary.js';
 import { words } from './data.js';
+import { frequentVocabulary, frequentVocabularyByKanji } from './kanji-vocabulary.js';
 import { exampleFor } from './examples.js';
 
 const byId = id => document.getElementById(id);
@@ -22,13 +23,15 @@ function details(word, container) {
     }
     container.append(senses);
   }
-  if (word.verifiedParts) {
+  const parts = word.verifiedParts ?? word.readingParts;
+  if (parts) {
     container.append(element('p', [...word.spelling].map((c,i) =>
-      c === word.verifiedParts[i] ? c : c + '（' + word.verifiedParts[i] + '）').join(' ')));
+      c === parts[i] ? c : c + '（' + parts[i] + '）').join(' ')));
   }
   const priority = word.dictionaryPriority;
   if (priority?.frequencyBand) container.append(element('p', 'JMdict newspaper frequency band · ' + priority.frequencyBand));
   if (priority?.usageFlags.length) container.append(element('p', priority.usageFlags.join(' · ')));
+  if (word.frequencyRank) container.append(element('p', `Shiberu frequency rank ${word.frequencyRank.toLocaleString()} · ${word.frequencyPerMillion.toLocaleString()} per million words`));
   if (word.jmdictId) container.append(element('small', 'JMdict entry ' + word.jmdictId));
   const example = exampleFor(word.id);
   if (example) {
@@ -77,15 +80,24 @@ export function setupVocabulary(openKanji) {
     } catch { byId('vocab-status').textContent = 'Could not save vocabulary progress. Please retry.'; return; }
     draw();
   }
-  byId('vocab-study').onclick = () => {
-    const unknown = words.filter(w => !known.has(w.id));
-    const pool = [...(unknown.length ? unknown : words)];
+  function startStudy(source, limit = 10) {
+    const unknown = source.filter(w => !known.has(w.id));
+    const pool = [...(unknown.length ? unknown : source)];
     queue = [];
-    while (pool.length && queue.length < 10) queue.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+    while (pool.length && queue.length < limit) queue.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
     byId('vocab-browse').hidden = true;
     byId('vocab-session').hidden = false;
     draw();
-  };
+  }
+  byId('vocab-study').onclick = () => startStudy(words);
+  function studyKanji(character) {
+    read(); counts();
+    const selected = (frequentVocabularyByKanji[character] ?? []).map(index => {
+      const [, , spelling, reading] = frequentVocabulary[index];
+      return words.find(word => word.spelling === spelling && word.reading === reading);
+    }).filter(Boolean);
+    startStudy(selected, Math.min(15, selected.length));
+  }
   byId('vocab-reveal').onclick = () => {
     showDetails(current, byId('vocab-answer'));
     byId('vocab-answer').hidden = false;
@@ -127,5 +139,5 @@ export function setupVocabulary(openKanji) {
     browse();
   };
   byId('vocab-end').onclick = browse;
-  return browse;
+  return { browse, studyKanji };
 }

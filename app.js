@@ -190,12 +190,13 @@ function refreshAfterStatusChange(character) {
   }
 }
 
+let studyVocabularyForKanji;
 const browser = setupKanjiBrowser(() => progress, () => storageReadable, async (character, memorized) => {
   const next = memorized ? markMemorized(progress, character) : reactivate(progress, character);
   if (!await save(next)) return false;
   refreshAfterStatusChange(character);
   return true;
-});
+}, character => studyVocabularyForKanji?.(character));
 
 setupProgressEditor(() => progress, () => storageReadable, async changes => {
   const next = applyMemorization(progress, changes);
@@ -211,6 +212,10 @@ setupProgressEditor(() => progress, () => storageReadable, async changes => {
 });
 
 const openVocabulary = setupVocabulary(browser.openDetails);
+studyVocabularyForKanji = character => {
+  openSection('Vocabulary');
+  openVocabulary.studyKanji(character);
+};
 function openSection(section) {
   navigate('section');
   byId('section-title').textContent = section;
@@ -223,7 +228,7 @@ function openSection(section) {
   byId('section-plan').hidden = !items.length;
   byId('plan-title').textContent = section + ' plan';
   byId('plan-items').replaceChildren(...items.map(item => node('li', item)));
-  if (section === 'Vocabulary') openVocabulary();
+  if (section === 'Vocabulary') openVocabulary.browse();
   byId('section-title').focus();
 }
 document.querySelectorAll('[data-section]').forEach(button =>
