@@ -286,6 +286,27 @@ dialog::backdrop { background: #292219a0; }
 .writing-comparison .writing-tools { flex-wrap: nowrap; }
 .writing-comparison .writing-tools button { flex: 1; min-width: 0; padding-inline: .2rem; }
 .writing-correct .glyph { font-size: clamp(2.65rem, 13vw, 4.5rem); color: var(--ink); }
+.kanji-compound-trigger { border: 0; border-radius: .2rem; padding: 0; min-height: 0; background: transparent; color: var(--ink); line-height: 1.1; touch-action: manipulation; }
+.kanji-compound-trigger:hover { color: var(--indigo); }
+.compound-dialog { flex-direction: column; width: min(96vw, 62rem); max-width: 96vw; height: min(92vh, 62rem); max-height: 92vh; padding: 0; overflow: hidden; color: var(--ink); background: var(--card); border: 2px solid var(--gold); border-radius: .55rem; }
+.compound-dialog[open] { display: flex; }
+.compound-dialog:not([open]) { display: none; }
+.compound-dialog::backdrop { background: #292219b0; }
+.compound-dialog-header { position: sticky; inset-block-start: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; background: var(--card); border-bottom: 1px solid var(--line); }
+.compound-dialog-header h2 { margin: 0; font: 700 1.15rem/1.2 var(--serif); }
+.compound-dialog-header p { margin: .1rem 0 0; font: 700 1.65rem/1.1 var(--mincho); }
+.compound-close { flex: none; width: 2.75rem; min-height: 2.75rem; padding: 0; font-size: 1.8rem; line-height: 1; }
+.compound-content { flex: 1; min-height: 0; overflow: auto; padding: .25rem 1rem 1rem; overscroll-behavior: contain; }
+.compound-reading-group h3 { margin: .9rem 0 .35rem; color: var(--indigo); font-size: 1rem; }
+.compound-list { margin: 0; padding-inline-start: 2rem; }
+.compound-list li { padding-inline-start: .25rem; border-bottom: 1px solid #bca77f70; }
+.compound-row { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(8rem, 1fr); align-items: center; gap: .8rem; min-height: 3.3rem; padding: .4rem 0; }
+.compound-word { font: 600 clamp(1.35rem, 5.2vw, 2rem)/1.35 var(--mincho); overflow-wrap: anywhere; }
+.compound-word ruby { ruby-align: center; ruby-position: over; }
+.compound-word rt { color: var(--muted); font: 500 .42em/1 var(--mincho); }
+.compound-translation { display: grid; gap: .15rem; font-size: .95rem; overflow-wrap: anywhere; }
+.compound-translation small { color: var(--muted); font-size: .75rem; }
+@media (max-width: 28rem) { .compound-row { grid-template-columns: minmax(0, 1fr) minmax(6rem, .8fr); gap: .4rem; } }
 .study-kanji-details h4 { margin: .75rem 0 .15rem; color: var(--indigo); }
 .study-kanji-details p { margin: .15rem 0 .45rem; overflow-wrap: anywhere; }
 #reading u {

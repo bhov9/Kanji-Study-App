@@ -16,6 +16,7 @@ from build_dictionary import ROOT, VERSION
 FREQUENCY_SHA256 = "e167c8559e8407d842e3b56cbf24d5749ed3498518e44dc0e44f00bd23cc558c"
 FURIGANA_SHA256 = "57c2afa7d153d42df97811d4a44865d10fb9104f6a7bacbbe32a0bf0c38e5abc"
 PER_KANJI_LIMIT = 15
+COMPOUND_FREQUENCY_CUTOFF = 10_000
 EXCLUDED_LABELS = {"archaic", "dated term", "historical term", "rare", "obsolete term"}
 
 
@@ -86,7 +87,7 @@ def build(frequency_file, furigana_file):
         for row in csv.DictReader(stream, delimiter="\t"):
             spelling = row["lemma"]
             chars = [character for character in dict.fromkeys(spelling) if character in joyo]
-            if not chars or not 2 <= len(spelling) <= 5:
+            if not chars or len(spelling) < 2:
                 continue
             options = []
             for entry in dictionary.get(spelling, []):
@@ -112,11 +113,16 @@ def build(frequency_file, furigana_file):
                                           meaning, entry["id"], parts))
 
     selected = {}
+    selected_compounds = {}
     for character, items in ranked.items():
         unique = {}
         for item in sorted(items, key=lambda value: (value[0], value[1], value[2])):
             unique.setdefault(item[1], item)
-        selected[character] = list(unique.values())[:PER_KANJI_LIMIT]
+        ordered = list(unique.values())
+        study_items = [item for item in ordered if len(item[2]) <= 5]
+        selected[character] = study_items[:PER_KANJI_LIMIT]
+        within_cutoff = [item for item in ordered if item[0] <= COMPOUND_FREQUENCY_CUTOFF]
+        selected_compounds[character] = within_cutoff if len(within_cutoff) > 10 else ordered[:10]
 
     words = []
     indices = {}
@@ -130,15 +136,29 @@ def build(frequency_file, furigana_file):
                 words.append([rank, per_million, spelling, reading, meaning, entry_id, parts])
             by_kanji[character].append(indices[key])
 
+    compound_words = []
+    compound_indices = {}
+    compounds_by_kanji = {}
+    for character in sorted(selected_compounds):
+        compounds_by_kanji[character] = []
+        for rank, per_million, spelling, reading, meaning, entry_id, parts in selected_compounds[character]:
+            key = (spelling, reading, entry_id)
+            if key not in compound_indices:
+                compound_indices[key] = len(compound_words)
+                compound_words.append([rank, per_million, spelling, reading, meaning, entry_id, parts])
+            compounds_by_kanji[character].append(compound_indices[key])
+
     generated = [
         "// Ranked from Shiberu Japanese Word Frequency List 2026 and matched to JMdict.",
         "// Shiberu data: CC BY 4.0; JMdict and JmdictFurigana-derived fields: CC BY-SA 4.0.",
         "export const frequentVocabulary = " + json.dumps(words, ensure_ascii=False, separators=(",", ":")) + ";",
         "export const frequentVocabularyByKanji = " + json.dumps(by_kanji, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + ";",
+        "export const kanjiCompoundVocabulary = " + json.dumps(compound_words, ensure_ascii=False, separators=(",", ":")) + ";",
+        "export const kanjiCompoundsByKanji = " + json.dumps(compounds_by_kanji, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + ";",
         "",
     ]
     (ROOT / "kanji-vocabulary.js").write_text("\n".join(generated), encoding="utf8")
-    print(f"Generated {len(words)} unique vocabulary entries for {len(by_kanji)} Jōyō kanji (top {PER_KANJI_LIMIT} each).")
+    print(f"Generated {len(words)} unique study entries and {len(compound_words)} compound entries for {len(by_kanji)} Jōyō kanji.")
     for character in ("食", "水", "人", "学"):
         print(character, [(item[0], item[2], item[3]) for item in selected.get(character, [])[:10]])
 
