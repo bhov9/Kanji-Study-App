@@ -312,6 +312,24 @@ function renderCharacter(character, writingBox) {
   const meanings = kanjiReference[character]?.meanings ?? [];
   const answer = node('div', '', writingBox ? 'writing-correct' : 'character-answer');
   answer.append(glyph);
+  if (current.targets.includes(character)) {
+    const commonWords = node('button', 'Common Words', 'quiet common-words-trigger');
+    commonWords.type = 'button';
+    commonWords.setAttribute('aria-label', `Common words containing ${character}`);
+    commonWords.addEventListener('click', async () => {
+      commonWords.disabled = true;
+      try {
+        const { openCommonWords } = await import('./common-words-popup.js');
+        if (commonWords.isConnected) await openCommonWords(character, kanjiReference[character]);
+      } catch (error) {
+        console.warn('Common words unavailable', error);
+        window.alert('Common words are temporarily unavailable. Reconnect and try again.');
+      } finally {
+        commonWords.disabled = false;
+      }
+    });
+    answer.append(commonWords);
+  }
   if (meanings.length) answer.append(node('span', meanings.join('; '), 'character-meaning'));
   if (writingBox) {
     const comparison = node('div', '', 'writing-comparison');
