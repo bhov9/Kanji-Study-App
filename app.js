@@ -15,6 +15,7 @@ import { wordFuriganaParts } from './word-furigana.js';
 import { appendDictionaryReadings } from './dictionary-readings.js';
 import { createStrokeOrder } from './stroke-order.js';
 import { setupProgressEditor } from './progress-editor.js';
+import { kanjiCompoundVocabulary, kanjiCompoundsByKanji } from './kanji-vocabulary.js';
 import {
   applyMemorization, chooseWord, freshProgress, isDue, lastGradeLabel, markMemorized, minimumIncorrectSeparation,
   parseProgress, reactivate, startOfDay, submitWord, unlockedGrade, skipWord,
@@ -353,59 +354,43 @@ function compoundRuby(spelling, reading, parts) {
   return word;
 }
 
-let compoundRequest = 0;
-async function showKanjiCompounds(character) {
+function showKanjiCompounds(character) {
   const dialog = byId('kanji-compounds');
   const content = byId('compound-content');
-  const heading = byId('compound-kanji');
-  if (!dialog || !content || !heading || typeof dialog.showModal !== 'function') {
-    window.alert('Common words are temporarily unavailable. Reopen the app after updating.');
-    return;
-  }
-  const request = ++compoundRequest;
-  heading.textContent = character;
-  content.replaceChildren(node('p', 'Loading common words…', 'muted'));
-  if (!dialog.open) dialog.showModal();
-  try {
-    const { kanjiCompoundVocabulary, kanjiCompoundsByKanji } = await import('./kanji-vocabulary.js');
-    if (request !== compoundRequest || !dialog.open) return;
-    const entries = (kanjiCompoundsByKanji[character] ?? []).map(index => kanjiCompoundVocabulary[index]).filter(Boolean);
-    const groups = [
-      ['kun', 'Kun’yomi words'],
-      ['on', 'On’yomi words'],
-      ['other', 'Other or unsegmented readings'],
-    ];
-    content.replaceChildren();
-    for (const [type, title] of groups) {
-      const matching = entries.filter(([, , spelling, reading, , , parts]) => {
-        const index = [...spelling].indexOf(character);
-        return compoundReadingType(character, parts?.[index], reading) === type;
-      });
-      if (!matching.length) continue;
-      const section = document.createElement('section');
-      section.className = 'compound-reading-group';
-      section.append(node('h3', title));
-      const list = document.createElement('ol');
-      list.className = 'compound-list';
-      for (const [rank, , spelling, reading, meaning, , parts] of matching) {
-        const item = document.createElement('li');
-        const row = node('div', '', 'compound-row');
-        row.append(compoundRuby(spelling, reading, parts));
-        const translation = node('span', '', 'compound-translation');
-        translation.append(node('span', meaning), node('small', `Frequency rank ${rank.toLocaleString()}`));
-        row.append(translation);
-        item.append(row);
-        list.append(item);
-      }
-      section.append(list);
-      content.append(section);
+  const entries = (kanjiCompoundsByKanji[character] ?? []).map(index => kanjiCompoundVocabulary[index]);
+  const groups = [
+    ['kun', 'Kun’yomi words'],
+    ['on', 'On’yomi words'],
+    ['other', 'Other or unsegmented readings'],
+  ];
+  byId('compound-kanji').textContent = character;
+  content.replaceChildren();
+  for (const [type, title] of groups) {
+    const matching = entries.filter(([, , spelling, reading, , , parts]) => {
+      const index = [...spelling].indexOf(character);
+      return compoundReadingType(character, parts?.[index], reading) === type;
+    });
+    if (!matching.length) continue;
+    const section = document.createElement('section');
+    section.className = 'compound-reading-group';
+    section.append(node('h3', title));
+    const list = document.createElement('ol');
+    list.className = 'compound-list';
+    for (const [rank, , spelling, reading, meaning, , parts] of matching) {
+      const item = document.createElement('li');
+      const row = node('div', '', 'compound-row');
+      row.append(compoundRuby(spelling, reading, parts));
+      const translation = node('span', '', 'compound-translation');
+      translation.append(node('span', meaning), node('small', `Frequency rank ${rank.toLocaleString()}`));
+      row.append(translation);
+      item.append(row);
+      list.append(item);
     }
-    if (!entries.length) content.append(node('p', 'No ranked common-word entries are available for this kanji yet.', 'muted'));
-  } catch (error) {
-    if (request !== compoundRequest || !dialog.open) return;
-    console.warn('Common words unavailable', error);
-    content.replaceChildren(node('p', 'Common words could not be loaded. Reconnect and try again.', 'muted'));
+    section.append(list);
+    content.append(section);
   }
+  if (!entries.length) content.append(node('p', 'No ranked common-word entries are available for this kanji yet.', 'muted'));
+  dialog.showModal();
 }
 
 function renderKanjiDetails(character) {
@@ -520,8 +505,7 @@ function revealAnswer() {
 }
 
 byId('show-answer').addEventListener('click', revealAnswer);
-byId('compound-close')?.addEventListener('click', () => byId('kanji-compounds')?.close());
-byId('kanji-compounds')?.addEventListener('close', () => { compoundRequest++; });
+byId('compound-close').addEventListener('click', () => byId('kanji-compounds').close());
 
 byId('skip-word').addEventListener('click', async () => {
   if (submitting || !current) return;
