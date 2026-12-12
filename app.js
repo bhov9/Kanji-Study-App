@@ -15,7 +15,6 @@ import { wordFuriganaParts } from './word-furigana.js';
 import { appendDictionaryReadings } from './dictionary-readings.js';
 import { createStrokeOrder } from './stroke-order.js';
 import { setupProgressEditor } from './progress-editor.js';
-import { kanjiCompoundVocabulary, kanjiCompoundsByKanji } from './kanji-vocabulary.js';
 import {
   applyMemorization, chooseWord, freshProgress, isDue, lastGradeLabel, markMemorized, minimumIncorrectSeparation,
   parseProgress, reactivate, startOfDay, submitWord, unlockedGrade, skipWord,
@@ -275,124 +274,6 @@ function node(tag, text, className) {
   return element;
 }
 
-function katakanaToHiragana(reading) {
-  return reading.replace(/[ァ-ヶ]/gu, kana => String.fromCharCode(kana.charCodeAt(0) - 96));
-}
-
-function matchesRendaku(actual, reading) {
-  if (actual === reading) return true;
-  const rendaku = { 'か':'が','き':'ぎ','く':'ぐ','け':'げ','こ':'ご',
-    'さ':'ざ','し':'じ','す':'ず','せ':'ぜ','そ':'ぞ',
-    'た':'だ','ち':'ぢ','つ':'づ','て':'で','と':'ど',
-    'は':'ば','ひ':'び','ふ':'ぶ','へ':'べ','ほ':'ぼ' };
-  const first = [...reading][0];
-  return Boolean(rendaku[first] && actual === rendaku[first] + reading.slice(first.length));
-}
-
-function readingOccurs(wordReading, reading) {
-  if (!reading) return false;
-  const first = [...reading][0];
-  const rendaku = { 'か':'が','き':'ぎ','く':'ぐ','け':'げ','こ':'ご',
-    'さ':'ざ','し':'じ','す':'ず','せ':'ぜ','そ':'ぞ',
-    'た':'だ','ち':'ぢ','つ':'づ','て':'で','と':'ど',
-    'は':'ば','ひ':'び','ふ':'ぶ','へ':'べ','ほ':'ぼ' };
-  const forms = [reading];
-  if (rendaku[first]) forms.push(rendaku[first] + reading.slice(first.length));
-  if (/[ちつ]$/u.test(reading)) forms.push(reading.slice(0, -1) + 'っ');
-  return forms.some(form => wordReading.includes(form));
-}
-
-function matchesReadingPart(part, reading) {
-  if (!reading) return false;
-  if (part === reading || matchesRendaku(part, reading)) return true;
-  return /[くつち]$/u.test(reading) && part === reading.slice(0, -1) + 'っ';
-}
-
-function compoundReadingType(character, part, wholeReading) {
-  const reference = kanjiReference[character];
-  const kun = (reference?.kun ?? []).map(reading => {
-    const [stem, okurigana = ''] = reading.split('.');
-    return { stem, full: stem + okurigana };
-  });
-  const on = (reference?.on ?? []).map(katakanaToHiragana);
-  if (part) {
-    if (kun.some(reading => matchesReadingPart(part, reading.stem) || matchesReadingPart(part, reading.full))) return 'kun';
-    if (on.some(reading => matchesReadingPart(part, reading))) return 'on';
-    return 'other';
-  }
-  const kunMatch = (reference?.kun ?? []).some(reading => {
-    const [stem = '', okurigana = ''] = reading.replace(/-/gu, '').split('.');
-    const full = stem + okurigana;
-    if (reading.startsWith('-')) return wholeReading.endsWith(stem);
-    if (reading.endsWith('-')) return wholeReading.startsWith(stem);
-    return readingOccurs(wholeReading, full) || readingOccurs(wholeReading, stem);
-  });
-  if (kunMatch) return 'kun';
-  if (on.some(reading => readingOccurs(wholeReading, reading))) return 'on';
-  return 'other';
-}
-
-function compoundRuby(spelling, reading, parts) {
-  const word = node('span', '', 'compound-word');
-  word.lang = 'ja';
-  const characters = [...spelling];
-  if (!parts || parts.length !== characters.length) {
-    const ruby = document.createElement('ruby');
-    ruby.append(document.createTextNode(spelling), node('rt', reading));
-    word.append(ruby);
-    return word;
-  }
-  characters.forEach((character, index) => {
-    if (/\p{Script=Han}/u.test(character)) {
-      const ruby = document.createElement('ruby');
-      ruby.append(document.createTextNode(character), node('rt', parts[index]));
-      word.append(ruby);
-    } else {
-      word.append(document.createTextNode(character));
-    }
-  });
-  return word;
-}
-
-function showKanjiCompounds(character) {
-  const dialog = byId('kanji-compounds');
-  const content = byId('compound-content');
-  const entries = (kanjiCompoundsByKanji[character] ?? []).map(index => kanjiCompoundVocabulary[index]);
-  const groups = [
-    ['kun', 'Kun’yomi words'],
-    ['on', 'On’yomi words'],
-    ['other', 'Other or unsegmented readings'],
-  ];
-  byId('compound-kanji').textContent = character;
-  content.replaceChildren();
-  for (const [type, title] of groups) {
-    const matching = entries.filter(([, , spelling, reading, , , parts]) => {
-      const index = [...spelling].indexOf(character);
-      return compoundReadingType(character, parts?.[index], reading) === type;
-    });
-    if (!matching.length) continue;
-    const section = document.createElement('section');
-    section.className = 'compound-reading-group';
-    section.append(node('h3', title));
-    const list = document.createElement('ol');
-    list.className = 'compound-list';
-    for (const [rank, , spelling, reading, meaning, , parts] of matching) {
-      const item = document.createElement('li');
-      const row = node('div', '', 'compound-row');
-      row.append(compoundRuby(spelling, reading, parts));
-      const translation = node('span', '', 'compound-translation');
-      translation.append(node('span', meaning), node('small', `Frequency rank ${rank.toLocaleString()}`));
-      row.append(translation);
-      item.append(row);
-      list.append(item);
-    }
-    section.append(list);
-    content.append(section);
-  }
-  if (!entries.length) content.append(node('p', 'No ranked common-word entries are available for this kanji yet.', 'muted'));
-  dialog.showModal();
-}
-
 function renderKanjiDetails(character) {
   const details = node('details', '', 'study-kanji-details');
   details.append(node('summary', 'Kanji Details'));
@@ -426,10 +307,7 @@ function renderKanjiDetails(character) {
 
 function renderCharacter(character, writingBox) {
   const card = node('section', '', 'character');
-  const glyph = node('button', character, 'glyph kanji-compound-trigger');
-  glyph.type = 'button';
-  glyph.setAttribute('aria-label', `Show common words containing ${character}`);
-  glyph.addEventListener('click', () => showKanjiCompounds(character));
+  const glyph = node('span', character, 'glyph');
   glyph.lang = 'ja';
   const meanings = kanjiReference[character]?.meanings ?? [];
   const answer = node('div', '', writingBox ? 'writing-correct' : 'character-answer');
@@ -505,7 +383,6 @@ function revealAnswer() {
 }
 
 byId('show-answer').addEventListener('click', revealAnswer);
-byId('compound-close').addEventListener('click', () => byId('kanji-compounds').close());
 
 byId('skip-word').addEventListener('click', async () => {
   if (submitting || !current) return;
