@@ -22,65 +22,42 @@ export async function loadPaths(character) {
   return (await response.json())[character];
 }
 
-export function createStrokeOrder(character) {
-  const panel = element('details', '', 'stroke-order');
-  const summary = element('summary', 'Stroke Order');
-  const content = element('div', '', 'stroke-content');
-  const title = element('p', '', 'stroke-title');
+export function createStrokeOrder(panel, character, data) {
   const figure = svgElement('svg', { viewBox: '0 0 109 109', role: 'img', 'aria-label': `Writing demonstration for ${character}` });
   figure.classList.add('stroke-guide');
   const counter = element('p', '', 'stroke-counter');
-  const controls = element('div', '', 'stroke-controls');
-  const replay = element('button', 'Replay');
-  const close = element('button', 'Close Stroke Order');
-  const credit = element('p', '', 'stroke-credit');
-  const source = element('a', 'KanjiVG');
-  source.href = 'https://kanjivg.tagaini.net/';
-  const license = element('a', 'CC BY-SA 3.0');
-  license.href = 'https://creativecommons.org/licenses/by-sa/3.0/';
-  credit.append(source, ' © Ulrich Apel · ', license);
-  replay.type = close.type = 'button';
-  replay.disabled = true;
-  figure.setAttribute('hidden', '');
-  controls.append(replay, close);
-  content.append(title, figure, counter, controls, credit);
-  panel.append(summary, content);
+  const guide = svgElement('g', { class: 'stroke-trace' });
+  const ink = svgElement('g', { class: 'stroke-ink' });
+  const paths = data.map(d => {
+    guide.append(svgElement('path', { d }));
+    return svgElement('path', { d });
+  });
+  ink.append(...paths);
+  figure.append(guide, ink);
+  panel.replaceChildren(figure, counter);
+  const lengths = paths.map(path => path.getTotalLength());
+  let frame;
+  let replay;
 
-  let loading;
-  let frame = 0;
-  let paths = [];
-  let shown = -1;
-
-  function prepare(data) {
-    if (!data?.length) throw new Error('No data for this character');
-    const guide = svgElement('g', { class: 'stroke-trace' });
-    const ink = svgElement('g', { class: 'stroke-ink' });
-    paths = data.map(d => {
-      guide.append(svgElement('path', { d }));
-      return svgElement('path', { d });
-    });
-    ink.append(...paths);
-    figure.append(guide, ink);
-    title.textContent = `${character} — ${paths.length} ${paths.length === 1 ? 'stroke' : 'strokes'}`;
-    figure.removeAttribute('hidden');
-    replay.disabled = false;
+  function stop() {
+    cancelAnimationFrame(frame);
+    clearTimeout(replay);
   }
 
   function play() {
-    cancelAnimationFrame(frame);
-    if (!paths.length) return;
-    const lengths = paths.map(path => {
-      const length = path.getTotalLength();
+    stop();
+    if (panel.hidden || !panel.isConnected) return;
+    paths.forEach((path, index) => {
+      const length = lengths[index];
       path.style.strokeDasharray = `${length} ${length}`;
       path.style.strokeDashoffset = length;
       path.style.visibility = 'hidden';
-      return length;
     });
     const started = performance.now();
     const step = strokeMs + pauseMs;
-    shown = -1;
+    let shown = -1;
     function draw(timestamp) {
-      if (!panel.open || !panel.isConnected) return;
+      if (panel.hidden || !panel.isConnected) return;
       const elapsed = Math.max(0, timestamp - started);
       const current = Math.min(paths.length - 1, Math.floor(elapsed / step));
       if (current !== shown) {
@@ -96,27 +73,10 @@ export function createStrokeOrder(character) {
       const fraction = Math.min(1, (elapsed - current * step) / strokeMs);
       paths[current].style.strokeDashoffset = lengths[current] * (1 - fraction);
       if (current < paths.length - 1 || fraction < 1) frame = requestAnimationFrame(draw);
+      else replay = setTimeout(play, 1200);
     }
     draw(started);
   }
 
-  panel.addEventListener('toggle', async () => {
-    cancelAnimationFrame(frame);
-    if (!panel.open) return;
-    if (!loading) {
-      title.textContent = 'Loading stroke order…';
-      loading = loadPaths(character).then(prepare).catch(() => {
-        loading = undefined;
-        title.textContent = 'Stroke-order animation unavailable for this character.';
-      });
-    }
-    await loading;
-    if (panel.open && panel.isConnected) play();
-  });
-  replay.addEventListener('click', play);
-  close.addEventListener('click', () => {
-    panel.open = false;
-    summary.focus();
-  });
-  return panel;
+  return { start: play, stop };
 }

@@ -1,12 +1,9 @@
 export function setupHandwriting() {
   const id = name => document.getElementById(name);
-  const toggle = id('write');
   const panel = id('handwriting');
   const grid = id('writing-boxes');
   let pads = [];
   let active;
-  let writingMode = false;
-  let revealed = false;
   let pointerStartedOnSurface = false;
   document.addEventListener('contextmenu', event => {
     if (event.target.closest('.handwriting-interface, .writing-pad')) event.preventDefault();
@@ -82,17 +79,17 @@ export function setupHandwriting() {
     if (release && pad.canvas.hasPointerCapture(pointer)) pad.canvas.releasePointerCapture(pointer);
   }
 
-  function makePad(character) {
+  function makePad(character, index) {
     const box = document.createElement('div');
     box.className = 'writing-pad';
     const canvas = document.createElement('canvas');
     canvas.className = 'handwriting-surface';
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', `Writing area for ${character}`);
+    canvas.setAttribute('aria-label', `Writing area ${index + 1}`);
     const tools = document.createElement('div');
     tools.className = 'writing-tools';
     tools.setAttribute('role', 'group');
-    tools.setAttribute('aria-label', `Writing controls for ${character}`);
+    tools.setAttribute('aria-label', `Writing controls ${index + 1}`);
     box.append(canvas, tools);
     const pad = { character, canvas, box, strokes: [], frame: 0 };
     function addControl(text, change) {
@@ -107,12 +104,11 @@ export function setupHandwriting() {
         updateControls();
       });
       tools.append(button);
-      return button;
     }
     function updateControls() {
       for (const button of tools.children) button.disabled = !pad.strokes.length;
     }
-    pad.undo = addControl('Undo Last Stroke', () => pad.strokes.pop());
+    addControl('Undo', () => pad.strokes.pop());
     addControl('Clear', () => { pad.strokes.length = 0; });
     canvas.addEventListener('pointerdown', event => {
       if (active || event.button !== 0) return;
@@ -139,35 +135,20 @@ export function setupHandwriting() {
     return pad;
   }
 
-  function updateVisibility() {
-    const open = pads.length > 0 && (writingMode || (revealed && pads.some(pad => pad.strokes.length)));
-    panel.hidden = !open;
-    grid.hidden = revealed;
-    toggle.hidden = revealed || !pads.length;
-    toggle.setAttribute('aria-expanded', String(open && !revealed));
-  }
-
-  toggle.addEventListener('click', () => {
-    writingMode = !writingMode;
-    updateVisibility();
-  });
   return {
     reset(targets) {
       stopStroke();
       observer.disconnect();
       for (const pad of pads) cancelAnimationFrame(pad.frame);
-      revealed = false;
       pads = targets.map(makePad);
       grid.replaceChildren(...pads.map(pad => pad.box));
-      updateVisibility();
+      panel.hidden = !pads.length;
     },
     hasDraft: () => pads.some(pad => pad.strokes.length > 0),
     reveal() {
       stopStroke();
-      revealed = true;
-      for (const pad of pads) pad.undo.textContent = 'Undo Stroke';
-      updateVisibility();
-      return new Map(panel.hidden ? [] : pads.map(pad => [pad.character, pad.box]));
+      panel.hidden = true;
+      return new Map(pads.map(pad => [pad.character, pad.box]));
     },
   };
 }

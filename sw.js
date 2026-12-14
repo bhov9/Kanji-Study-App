@@ -11,7 +11,7 @@ const appShell = [
   './kids/hiragana/board.js', './kids/hiragana/style.css', './kids/hiragana/clips.js', './kids/hiragana/clips.bin',
   './browser.js', './curriculum.js', './kanji-reference.js', './word-furigana.js', './kanji-vocabulary.js',
   './art/war-camp.webp', './examples.js',
-  './handwriting.js', './guided-practice.js',
+  './handwriting.js', './practice-area.js', './guided-practice.js',
   './reading-cue.js', './stroke-order.js',
   './progress-editor.js',
   './feedback.js', './dictionary-readings.js', './reading-mappings.js',

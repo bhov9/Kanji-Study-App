@@ -242,9 +242,6 @@ dialog::backdrop { background: #292219a0; }
 .grade-progress-meter progress::-webkit-progress-bar { background: #e7d7ba; }
 .grade-progress-meter progress::-webkit-progress-value { background: var(--indigo); }
 .grade-progress-meter progress::-moz-progress-bar { background: var(--indigo); }
-.answer-actions { display: grid; grid-template-columns: minmax(5rem, .4fr) 1fr; gap: .6rem; }
-.answer-actions:has(#write[hidden]) { display: block; }
-#write[aria-expanded="true"] { border-color: var(--indigo); box-shadow: inset 0 0 0 1px var(--indigo); }
 #handwriting { margin: 1rem 0; }
 #writing-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .85rem; }
 .handwriting-interface, .writing-pad {
@@ -272,6 +269,22 @@ dialog::backdrop { background: #292219a0; }
 .writing-pad canvas:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 .writing-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; }
 .writing-tools button { font-size: .875rem; touch-action: manipulation; }
+.practice-selector {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: .55rem;
+}
+.practice-selector button { min-height: 44px; border-radius: 0; }
+.practice-selector button:first-child { border-radius: .35rem 0 0 .35rem; }
+.practice-selector button:last-child { border-radius: 0 .35rem .35rem 0; }
+.practice-selector button[aria-pressed="true"] { background: var(--indigo); color: var(--card); }
+.practice-column { width: 100%; max-width: 15rem; min-width: 0; margin-inline: auto; text-align: center; }
+.practice-panel .stroke-guide, .practice-message { width: 100%; aspect-ratio: 1; margin: .2rem 0 0; }
+.practice-message { display: grid; place-items: center; }
+.practice-panel p { font-size: .875rem; }
+.practice-panel .stroke-counter, .practice-panel .guided-status { margin: .4rem 0; }
+.practice-panel .stroke-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.practice-panel .stroke-controls button { padding-inline: .15rem; min-height: 44px; }
 .writing-comparison {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(4.5rem, .65fr);
@@ -299,18 +312,12 @@ dialog::backdrop { background: #292219a0; }
 .reading-kanji-part { color: var(--ink); font-weight: 700; }
 .okurigana { color: var(--muted); font-weight: 400; }
 #tested-positions { margin: .45rem 0 .65rem; color: var(--muted); }
-.stroke-order { margin-block: .4rem .65rem; }
-.stroke-content { padding: .65rem; background: var(--card); border: 1px solid var(--line); border-radius: .35rem; text-align: center; }
-.stroke-title { font-weight: 700; }
 .stroke-guide { display: block; width: min(100%, 15rem); height: auto; aspect-ratio: 1; margin: .6rem auto; background: var(--paper); border: 1px solid var(--gold); border-radius: .25rem; }
 .stroke-guide path { fill: none; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 .stroke-trace { stroke: #625b50; opacity: .22; }
 .stroke-ink { stroke: var(--ink); }
 .stroke-counter { font-variant-numeric: tabular-nums; }
 .stroke-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
-.stroke-credit { font-size: .8rem; color: var(--muted); }
-.stroke-credit a { color: var(--indigo); }
-.guided-practice { margin-block: .5rem; }
 .writing-pad .writing-tools { margin-top: .45rem; }
 .feedback-form, .feedback-summary { text-align: start; }
 .feedback-form textarea, #feedback-copy-text {
@@ -322,15 +329,12 @@ dialog::backdrop { background: #292219a0; }
 .feedback-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 #feedback-list { padding-inline-start: 1.5rem; }
 #feedback-list li + li { margin-top: 1rem; }
-.guided-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; margin-top: .75rem; }
-.guided-boxes .stroke-title { margin: 0; font-size: 1.2rem; }
-.guided-board { width: min(100%, 17rem); }
 .guided-board .guided-next { stroke: var(--indigo); stroke-width: 4; opacity: .55; }
 .guided-board .guided-finger { stroke: var(--indigo); opacity: .8; }
 .guided-arrow, .guided-dot { fill: var(--indigo); stroke: var(--card); stroke-width: .7; }
 .guided-demo { fill: var(--crimson); stroke: var(--card); stroke-width: 1; }
 .guided-status { min-height: 1.5em; color: var(--muted); font-size: .875rem; }
-.guided-boxes .stroke-controls button { font-size: .875rem; touch-action: manipulation; }
+.practice-panel .stroke-controls button { font-size: .875rem; touch-action: manipulation; }
 .editor-grade { display: flex; align-items: center; gap: .55rem; margin: 1rem 0 .65rem; }
 .editor-grade select { min-height: 44px; min-width: 0; flex: 1; padding: .4rem; border: 1px solid var(--line); border-radius: .3rem; color: var(--ink); background: var(--card); font: inherit; }
 .editor-actions { display: flex; flex-wrap: wrap; gap: .45rem; }

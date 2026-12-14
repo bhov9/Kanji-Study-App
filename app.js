@@ -8,12 +8,11 @@ import { curriculumGrades, groups } from './curriculum.js';
 import { exampleFor, renderExample } from './examples.js';
 import { characterFeedback, feedbackForm, readFeedback, setupFeedbackSummary, validateFeedback, withRestoredFeedback } from './feedback.js';
 import { setupHandwriting } from './handwriting.js';
-import { createGuidedPractice } from './guided-practice.js';
+import { createPracticeArea } from './practice-area.js';
 import { kanjiReference } from './kanji-reference.js';
 import { readingCue } from './reading-cue.js';
 import { wordFuriganaParts } from './word-furigana.js';
 import { appendDictionaryReadings } from './dictionary-readings.js';
-import { createStrokeOrder } from './stroke-order.js';
 import { setupProgressEditor } from './progress-editor.js';
 import {
   applyMemorization, chooseWord, freshProgress, isDue, lastGradeLabel, markMemorized, minimumIncorrectSeparation,
@@ -106,8 +105,12 @@ function updateStats() {
   if (byId('progress').open) renderGradeProgress();
 }
 
+const practiceAreas = new Map();
+
 function showWord(focus = false) {
   updateStats();
+  for (const area of practiceAreas.values()) area.selectWrite();
+  practiceAreas.clear();
   selections.clear();
   byId('answer').hidden = true;
   byId('study-tools').open = false;
@@ -160,6 +163,9 @@ document.querySelectorAll('[data-kids-nav]').forEach(button =>
 
 function navigate(nextView) {
   if (view === 'hiragana') hiragana.stop();
+  if (view === 'study') {
+    for (const area of practiceAreas.values()) area.selectWrite();
+  }
   view = nextView;
   for (const name of ['menu', 'section', 'study', 'browser', 'history', 'sources', 'feedback', 'kids', 'hiragana', 'settings']) byId(`${name}-view`).hidden = name !== view;
   window.scrollTo(0, 0);
@@ -332,9 +338,9 @@ function renderCharacter(character, writingBox) {
   }
   if (meanings.length) answer.append(node('span', meanings.join('; '), 'character-meaning'));
   if (writingBox) {
-    const comparison = node('div', '', 'writing-comparison');
-    comparison.append(writingBox, answer);
-    card.append(comparison);
+    const area = createPracticeArea(character, writingBox, answer);
+    practiceAreas.set(character, area);
+    card.append(area.selector, area.comparison);
   } else {
     card.append(answer);
   }
@@ -351,6 +357,7 @@ function renderCharacter(character, writingBox) {
       button.setAttribute('aria-pressed', 'false');
       button.addEventListener('click', () => {
         if (submitting) return;
+        practiceAreas.get(character)?.selectWrite();
         selections.set(character, outcome);
         for (const choice of controls.children) choice.setAttribute('aria-pressed', String(choice === button));
         byId('next').disabled = selections.size !== current.targets.length;
@@ -364,8 +371,7 @@ function renderCharacter(character, writingBox) {
 
 function renderCharacterTools(character) {
   const tools = node('section', '', 'character-tools');
-  tools.append(createGuidedPractice(character), createStrokeOrder(character),
-    renderKanjiDetails(character), characterFeedback(studyFeedbackContext(character)));
+  tools.append(renderKanjiDetails(character), characterFeedback(studyFeedbackContext(character)));
   return tools;
 }
 

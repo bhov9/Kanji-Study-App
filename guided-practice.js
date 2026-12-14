@@ -1,4 +1,4 @@
-import { loadPaths, svgElement } from './stroke-order.js';
+import { svgElement } from './stroke-order.js';
 
 const sampleCount = 16;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -54,13 +54,9 @@ function positionMarker(marker, point) {
   marker.setAttribute('cy', point.y);
 }
 
-async function prepareBox(box, character, panel) {
+export function createGuidedPractice(box, character, data) {
   const status = element('p', 'Loading tracing guide…', 'guided-status');
   status.setAttribute('role', 'status');
-  box.append(status);
-  const data = await loadPaths(character);
-  if (!data?.length) throw new Error('No tracing data');
-  if (!box.isConnected) return;
 
   const board = svgElement('svg', {
     viewBox: '0 0 109 109', role: 'img', 'aria-label': `Tracing box for ${character}`,
@@ -121,7 +117,7 @@ async function prepareBox(box, character, panel) {
     demo.removeAttribute('hidden');
     status.textContent = 'Watch the red dot, then trace the stroke.';
     function draw(now) {
-      if (!panel.open || !box.isConnected) return stopDemo();
+      if (box.hidden || !box.isConnected) return stopDemo();
       const fraction = Math.min(1, (now - started) / 800);
       positionMarker(demo, path.getPointAtLength(length * fraction));
       if (fraction < 1) frame = requestAnimationFrame(draw);
@@ -129,12 +125,12 @@ async function prepareBox(box, character, panel) {
     draw(started);
   }
 
-  const show = control('Show Next Stroke', demonstrate);
-  const skip = control('Skip Stroke', () => { next++; refresh('Stroke skipped.'); });
+  const show = control('Show stroke', demonstrate);
+  const skip = control('Skip stroke', () => { next++; refresh('Stroke skipped.'); });
   const undo = control('Undo', () => { next--; refresh(); });
-  const restart = control('Practice Again', () => { next = 0; refresh(); });
+  const restart = control('Restart', () => { next = 0; refresh(); });
   controls.append(show, skip, undo, restart);
-  box.append(board, count, status, controls);
+  box.replaceChildren(board, count, status, controls);
 
   function record(event) {
     const point = board.createSVGPoint();
@@ -169,36 +165,11 @@ async function prepareBox(box, character, panel) {
       if (active?.pointer === event.pointerId) clearFinger(false);
     });
   }
-  panel.addEventListener('toggle', () => {
-    if (!panel.open) {
+  refresh();
+  return {
+    stop() {
       stopDemo();
       clearFinger();
-    }
-  });
-  refresh();
-}
-
-export function createGuidedPractice(character) {
-  const panel = element('details', '', 'guided-practice handwriting-interface');
-  const boxes = element('div', '', 'guided-boxes');
-  const credit = element('p', '', 'stroke-credit');
-  const source = element('a', 'KanjiVG');
-  source.href = 'https://kanjivg.tagaini.net/';
-  const license = element('a', 'CC BY-SA 3.0');
-  license.href = 'https://creativecommons.org/licenses/by-sa/3.0/';
-  credit.append(source, ' © Ulrich Apel · ', license);
-  panel.append(element('summary', 'Guided Writing'), boxes, credit);
-  panel.addEventListener('toggle', () => {
-    if (!panel.open || boxes.childElementCount) return;
-    const box = element('section', '', 'stroke-content');
-    const title = element('h4', character, 'stroke-title');
-    title.lang = 'ja';
-    box.setAttribute('aria-label', `Practice ${character}`);
-    box.append(title);
-    boxes.append(box);
-    prepareBox(box, character, panel).catch(() => {
-      box.querySelector('.guided-status').textContent = 'Tracing data is unavailable for this character.';
-    });
-  });
-  return panel;
+    },
+  };
 }
