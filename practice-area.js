@@ -9,7 +9,7 @@ export function createPracticeArea(character, writingBox, answer) {
   comparison.className = 'writing-comparison';
   const column = document.createElement('div');
   column.className = 'practice-column handwriting-interface';
-  comparison.append(column, answer);
+  comparison.append(answer, column);
   const modes = new Map();
   let current;
   let generation = 0;

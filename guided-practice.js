@@ -69,7 +69,7 @@ export function createGuidedPractice(box, character, data) {
   const demo = svgElement('circle', { r: 3.5, class: 'guided-demo', hidden: '' });
   board.append(...paths, arrow, dot, demo, finger);
   const count = element('p', '', 'stroke-counter');
-  const controls = element('div', '', 'stroke-controls');
+  const controls = element('div', '', 'stroke-controls guided-tools');
   let next = 0;
   let active;
   let frame = 0;
@@ -105,6 +105,8 @@ export function createGuidedPractice(box, character, data) {
     count.textContent = path ? `Stroke ${next + 1} / ${paths.length}` : `${paths.length} / ${paths.length} strokes`;
     status.textContent = message || (path ? 'Trace from the dot in the arrow direction.' : 'Character complete.');
     show.disabled = skip.disabled = !path;
+    show.hidden = skip.hidden = !path;
+    controls.classList.toggle('is-complete', !path);
     undo.disabled = next === 0;
   }
 
@@ -125,8 +127,10 @@ export function createGuidedPractice(box, character, data) {
     draw(started);
   }
 
-  const show = control('Show stroke', demonstrate);
-  const skip = control('Skip stroke', () => { next++; refresh('Stroke skipped.'); });
+  const show = control('Show', demonstrate);
+  show.setAttribute('aria-label', 'Show stroke');
+  const skip = control('Skip', () => { next++; refresh('Stroke skipped.'); });
+  skip.setAttribute('aria-label', 'Skip stroke');
   const undo = control('Undo', () => { next--; refresh(); });
   const restart = control('Restart', () => { next = 0; refresh(); });
   controls.append(show, skip, undo, restart);

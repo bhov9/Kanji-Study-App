@@ -251,7 +251,7 @@ dialog::backdrop { background: #292219a0; }
 }
 .handwriting-surface { touch-action: none; }
 .handwriting-interface button { touch-action: manipulation; }
-.writing-pad { min-width: 0; width: 100%; max-width: 15rem; margin-inline: auto; color: var(--muted); font-size: .875rem; text-align: center; }
+.writing-pad { min-width: 0; width: 100%; max-width: 16.5rem; margin-inline: auto; color: var(--muted); font-size: .875rem; text-align: center; }
 .writing-pad canvas {
   display: block;
   width: 100%;
@@ -278,7 +278,7 @@ dialog::backdrop { background: #292219a0; }
 .practice-selector button:first-child { border-radius: .35rem 0 0 .35rem; }
 .practice-selector button:last-child { border-radius: 0 .35rem .35rem 0; }
 .practice-selector button[aria-pressed="true"] { background: var(--indigo); color: var(--card); }
-.practice-column { width: 100%; max-width: 15rem; min-width: 0; margin-inline: auto; text-align: center; }
+.practice-column { width: 100%; max-width: 16.5rem; min-width: 0; margin-inline: auto; text-align: center; }
 .practice-panel .stroke-guide, .practice-message { width: 100%; aspect-ratio: 1; margin: .2rem 0 0; }
 .practice-message { display: grid; place-items: center; }
 .practice-panel p { font-size: .875rem; }
@@ -287,7 +287,7 @@ dialog::backdrop { background: #292219a0; }
 .practice-panel .stroke-controls button { padding-inline: .15rem; min-height: 44px; }
 .writing-comparison {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(4.5rem, .65fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: .75rem;
   margin: 0 0 .85rem;
@@ -380,3 +380,23 @@ dialog::backdrop { background: #292219a0; }
 .common-words-japanese rt { font-size: .57em; }
 .common-words-translation { font-size: .9rem; overflow-wrap: anywhere; }
 .common-words-translation small { display: block; color: var(--muted); font-size: .75rem; }
+
+/* Large, consistent answer boards; keep reference information above the board. */
+#answer .character { padding: .5rem; }
+#answer .writing-comparison { gap: .45rem; }
+#answer .writing-correct {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center; justify-items: start; text-align: start;
+  gap: .4rem; padding: .15rem 0;
+}
+#answer .writing-correct .glyph { font-size: clamp(2rem, 9vw, 3rem); }
+#answer .writing-correct .character-meaning { grid-column: 2; grid-row: 1; font-size: .8rem; }
+#answer .writing-correct .common-words-trigger { grid-column: 3; grid-row: 1; max-width: 6.5rem; }
+#answer .practice-column .writing-tools { justify-content: center; }
+#answer .practice-column .writing-tools button { flex: 0 1 6rem; }
+#answer .guided-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; }
+#answer .guided-tools button { font-size: .75rem; min-height: 44px; padding: .3rem .1rem; }
+#answer .guided-tools button[hidden] { display: none; }
+#answer .guided-tools.is-complete { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#answer .practice-panel .guided-status { min-height: 0; margin: .2rem 0 .45rem; }
+#answer .practice-panel .stroke-counter { margin: .25rem 0; }
