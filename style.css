@@ -400,3 +400,13 @@ dialog::backdrop { background: #292219a0; }
 #answer .guided-tools.is-complete { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #answer .practice-panel .guided-status { min-height: 0; margin: .2rem 0 .45rem; }
 #answer .practice-panel .stroke-counter { margin: .25rem 0; }
+
+.ranked-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.ranked-categories button, .ranked-actions button, .ranked-row button { min-height: 44px; }
+.ranked-categories [aria-pressed="true"] { background: var(--indigo); color: var(--card); }
+.ranked-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; }
+.ranked-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .5rem; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+#ranked-course { text-align: start; }
+#ranked-course h3[lang="ja"] { font: 2.5rem var(--mincho); text-align: center; }
+#ranked-course p[lang="ja"] { font: 1.2rem/2 var(--mincho); }
+#ranked-course small { overflow-wrap: anywhere; }

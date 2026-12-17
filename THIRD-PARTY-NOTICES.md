@@ -46,3 +46,9 @@ The CSS uses fonts already installed on the device. The app ships no font files 
 ## Hiragana soundboard recordings
 
 [FUN Japanese Learning](https://funjapaneselearning.com/) recordings, distributed by Arsalan Anwari in [Kana Sounds, revision 6de3a8ad](https://huggingface.co/datasets/arsalan-anwari/kana-sounds/tree/6de3a8ad639b29ad2e58276e6ef51038591cb95f), under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). The dataset identifies one reader. The app bundles 104 original MP3s into one offline asset and skips low-level leading and trailing silence during playback. Each entry in `kids/hiragana/clips.js` includes its original file path. Run `python kids/hiragana/build_audio.py` to rebuild the pack.
+
+## Ranked vocabulary course
+
+The course combines the Shiberu Japanese Word Frequency List 2026 by Shiberu ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) with adapted JMdict entry, gloss and POS data from EDRDG ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). [Shiberu source](https://shiberu.app/japanese-frequency-list) · [JMdict](https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html)
+
+Japanese example sentences, English translations and available Japanese transcriptions come from community contributors to Tatoeba. The app credits the sentence contributors and links each text to its source ID. Examples may lack professional review. The weekly text exports carry [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). Records listed in each language's CC0 export are marked [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Reading annotations use the Tatoeba export with contributor credit. [Tatoeba downloads](https://tatoeba.org/en/downloads) · [EDRDG indexing](https://www.edrdg.org/wiki/Sentence-Dictionary_Linking.html) · [Snapshot and transformation notes](scripts/ranked-vocabulary.md)

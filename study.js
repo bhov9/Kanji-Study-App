@@ -17,7 +17,7 @@ export function startOfDay(now) {
   return day.getTime();
 }
 
-function gradeSchedule(previous, outcome, at) {
+export function gradeSchedule(previous, outcome, at) {
   const correctStreak = outcome === 'correct' ? Math.min((previous?.correctStreak ?? 0) + 1, correctIntervals.length) : 0;
   const due = correctStreak ? Math.min(at + correctIntervals[correctStreak - 1] * day, maxDate) : null;
   return { correctStreak, lastGrade: outcome, due };

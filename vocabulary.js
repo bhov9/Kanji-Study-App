@@ -4,7 +4,6 @@ import { frequentVocabulary, frequentVocabularyByKanji } from './kanji-vocabular
 import { exampleFor } from './examples.js';
 
 const byId = id => document.getElementById(id);
-const key = id => 'kanji-practice.vocabulary.known.' + id;
 function element(tag, text) {
   const el = document.createElement(tag);
   el.textContent = text;
@@ -45,12 +44,21 @@ export function setupVocabulary(openKanji) {
   let queue = [];
   let current;
   const known = new Set();
-  const read = () => {
-    try {
-      known.clear();
-      for (const word of words) if (localStorage.getItem(key(word.id)) === '1') known.add(word.id);
-    } catch { byId('vocab-status').textContent = 'Vocabulary progress storage is unavailable.'; }
-  };
+  let loading, ranked, navigation = 0;
+  function course() {
+    loading ??= import('./ranked-vocabulary.js')
+      .then(module => module.loadRankedCourse(words, openKanji, browse))
+      .then(result => ranked = result)
+      .catch(error => { loading = undefined; throw error; });
+    return loading;
+  }
+  function read() {
+    known.clear();
+    for (const id of ranked.store.known(ranked.store.read())) known.add(id);
+  }
+  function failure() {
+    byId('vocab-status').textContent = 'Vocabulary data or storage is unavailable. Reopen online or check device storage.';
+  }
   const counts = () => {
     byId('vocab-coverage').textContent = words.length.toLocaleString() + ' study words · ' + known.size.toLocaleString() + ' marked known';
   };
@@ -72,12 +80,15 @@ export function setupVocabulary(openKanji) {
     byId('vocab-reveal').hidden = !current;
     counts();
   }
-  function grade(remembered) {
+  async function grade(remembered) {
     if (!current) return;
     try {
-      if (remembered) { localStorage.setItem(key(current.id), '1'); known.add(current.id); }
-      else { localStorage.removeItem(key(current.id)); known.delete(current.id); queue.push(current); }
-    } catch { byId('vocab-status').textContent = 'Could not save vocabulary progress. Please retry.'; return; }
+      const word = current;
+      current = undefined;
+      await ranked.store.change(data => ranked.store.setLegacy(data, word.id, remembered));
+      if (!remembered) queue.push(word);
+      read();
+    } catch { failure(); browse(); return; }
     draw();
   }
   function startStudy(source, limit = 10) {
@@ -89,9 +100,26 @@ export function setupVocabulary(openKanji) {
     byId('vocab-session').hidden = false;
     draw();
   }
-  byId('vocab-study').onclick = () => startStudy(words);
-  function studyKanji(character) {
-    read(); counts();
+  byId('vocab-study').onclick = async () => {
+    const request = ++navigation;
+    try {
+      const view = await course();
+      if (request !== navigation) return;
+      view.dashboard();
+      byId('vocab-browse').hidden = true;
+      byId('vocab-coverage').hidden = true;
+      byId('ranked-course').hidden = false;
+    } catch { failure(); }
+  };
+  async function studyKanji(character) {
+    const request = ++navigation;
+    try {
+      await course();
+      if (request !== navigation) return;
+      read();
+    } catch { failure(); return; }
+    byId('vocab-coverage').hidden = false;
+    counts();
     const selected = (frequentVocabularyByKanji[character] ?? []).map(index => {
       const [, , spelling, reading] = frequentVocabulary[index];
       return words.find(word => word.spelling === spelling && word.reading === reading);
@@ -107,13 +135,21 @@ export function setupVocabulary(openKanji) {
   byId('vocab-again').onclick = () => grade(false);
   byId('vocab-known').onclick = () => grade(true);
   function browse() {
-    read(); counts(); openDictionary();
+    navigation++;
+    byId('vocab-coverage').hidden = true;
+    byId('ranked-course').hidden = true;
+    openDictionary();
     byId('vocab-browse').hidden = false;
     byId('vocab-session').hidden = true;
   }
-  byId('vocab-export').onclick = () => {
-    read();
-    const blob = new Blob([JSON.stringify({ type: 'kanji-practice.vocabulary', known: [...known] })], { type: 'application/json' });
+  byId('vocab-export').onclick = async () => {
+    let backup;
+    try {
+      const {store} = await course();
+      const data = store.read();
+      backup = { type: 'kanji-practice.vocabulary', version: 2, known: store.known(data), ranked: data };
+    } catch { failure(); return; }
+    const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = element('a', '');
     a.href = url;
@@ -130,11 +166,9 @@ export function setupVocabulary(openKanji) {
     if (!file) return;
     try {
       const saved = JSON.parse(await file.text());
-      const ids = new Set(words.map(w => w.id));
-      if (saved.type !== 'kanji-practice.vocabulary' || !Array.isArray(saved.known) ||
-          saved.known.some(id => !ids.has(id))) throw new Error();
-      for (const id of saved.known) localStorage.setItem(key(id), '1');
-      byId('vocab-status').textContent = 'Imported known words.';
+      const {store} = await course();
+      await store.restore(saved);
+      byId('vocab-status').textContent = 'Imported vocabulary progress.';
     } catch { byId('vocab-status').textContent = 'Could not import known words. Check the backup and device storage.'; }
     browse();
   };

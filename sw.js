@@ -15,7 +15,7 @@ const appShell = [
   './reading-cue.js', './stroke-order.js',
   './progress-editor.js',
   './feedback.js', './dictionary-readings.js', './reading-mappings.js',
-  './grade-vocabulary.js', './word-details.js', './vocabulary.js', './dictionary.js', './dictionary-compounds.js', './section-plans.js', './official-examples.js',
+  './grade-vocabulary.js', './word-details.js', './vocabulary.js', './ranked-vocabulary.js', './ranked-progress.js', './ranked/cards.json', './ranked/sentences.json', './dictionary.js', './dictionary-compounds.js', './section-plans.js', './official-examples.js',
   ...Array.from({ length: 32 }, (_, index) => `./stroke-data/${index.toString(16).padStart(2, '0')}.json`),
 ];
 const home = new URL('./index.html', self.registration.scope).href;
