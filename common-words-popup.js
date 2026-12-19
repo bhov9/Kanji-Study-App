@@ -1,3 +1,5 @@
+import { commonTerms, editTerm, primaryTerm, termState } from './writing-preferences.js';
+
 function readingVariants(reading) {
   const result = new Set([reading]);
   const voiced = {'か':'が','き':'ぎ','く':'ぐ','け':'げ','こ':'ご','さ':'ざ','し':'じ','す':'ず','せ':'ぜ','そ':'ぞ','た':'だ','ち':'ぢ','つ':'づ','て':'で','と':'ど','は':'ば','ひ':'び','ふ':'ぶ','へ':'べ','ほ':'ぼ'};
@@ -32,14 +34,6 @@ function classifyReading(character, spelling, reading, parts, reference) {
   return types.every(t => t === types[0]) ? types[0] : 'other';
 }
 
-function selectEntries(character, words, index) {
-  const entries = (index[character] ?? []).map(i => words[i]).filter(row => Array.isArray(row) && typeof row[2]==='string' && row[2].includes(character) && typeof row[3]==='string' && typeof row[4]==='string' && Number.isFinite(row[0]));
-  entries.sort((a,b)=>a[0]-b[0]);
-  const seen=new Set();
-  const unique=entries.filter(row=>{const key=row[2]+'\u0000'+row[3];if(seen.has(key))return false;seen.add(key);return true;});
-  return unique.slice(0,Math.max(10,unique.filter(row=>row[0]<=10000).length));
-}
-
 function makeElement(tag, text, className) {
   const el = document.createElement(tag);
   if(text) el.textContent=text;
@@ -59,92 +53,117 @@ function makeRuby(spelling, reading, parts) {
   return word;
 }
 
-async function openCommonWords(character, reference, choices) {
-  const dialog=makeElement('dialog','','common-words-dialog');
-  if(typeof dialog.showModal!=='function') throw new Error('Dialog unavailable');
-  const header=makeElement('header','','common-words-header');
-  const title=makeElement('h2',`Common words · ${character}`);
-  title.id='common-words-popup-title';
-  dialog.setAttribute('aria-labelledby',title.id);
-  const close=makeElement('button','×','quiet common-words-close');
-  close.type='button';close.setAttribute('aria-label','Close common words');
-  close.addEventListener('click',()=>dialog.close());
-  header.append(title,close);
-  const content=makeElement('div','','common-words-content');
-  content.append(makeElement('p','Loading common words…','muted'));
-  dialog.append(header,content);
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  document.body.append(dialog);
-  try{dialog.showModal();}catch(error){dialog.remove();throw error;}
-  try {
-    let entries, fallback=false;
-    try {
-      const data=await import('./compound-popup-vocabulary.js');
-      entries=selectEntries(character,data.kanjiCompoundVocabulary,data.kanjiCompoundsByKanji);
-      if(!entries.length) throw new Error('No expanded entries');
-    } catch(error) {
-      const data=await import('./kanji-vocabulary.js');
-      entries=selectEntries(character,data.frequentVocabulary,data.frequentVocabularyByKanji);
-      fallback=true;
-    }
-    if(!dialog.open)return;
-    content.replaceChildren();
-    let selected = choices.selected;
-    const status = makeElement('p');
-    status.setAttribute('role', 'status');
-    const reset = makeElement('button', 'Restore default', 'quiet');
-    reset.type = 'button';
-    const controls = [];
-    const matches = word => word.spelling === selected.spelling && word.reading === selected.reading;
-    function refresh() {
-      status.textContent = `Primary word: ${selected.spelling} (${selected.reading}). Used in One primary word mode.`;
-      reset.disabled = matches(choices.original);
-      for (const { button, word } of controls) {
-        button.disabled = matches(word);
-        button.textContent = button.disabled ? 'Primary word' : 'Use for testing';
-        button.setAttribute('aria-label', button.textContent + ' · ' + word.spelling + ' (' + word.reading + ')');
-      }
-    }
-    function select(word) {
-      try {
-        choices.save(word);
-        selected = word;
-        refresh();
-      } catch {
-        status.textContent = 'Could not save the primary word. Check browser storage and try again.';
-      }
-    }
-    reset.addEventListener('click', () => select(choices.original));
-    content.append(status, reset);
-    const groups=[['kun','Kun’yomi (訓読み)'],['on','On’yomi (音読み)'],['other','Other / uncertain readings']];
-    for(const [type,label] of groups){
-      const matching=entries.filter(row=>classifyReading(character,row[2],row[3],row[6],reference)===type);
-      if(!matching.length)continue;
-      const section=makeElement('section');
-      section.append(makeElement('h3',label));
-      const list=makeElement('ol','','common-words-list');
-      for(const [rank,,spelling,reading,meaning,,parts] of matching){
-        const item=makeElement('li');
-        const translation=makeElement('div','','common-words-translation');
-        translation.append(makeElement('span',meaning),makeElement('small',`Rank ${rank.toLocaleString()}`));
-        const word = { spelling, reading, meaning, readingParts: parts };
-        const button = makeElement('button', '', 'quiet');
-        button.type = 'button';
-        button.addEventListener('click', () => select(word));
-        controls.push({ button, word });
-        translation.append(button);
-        item.append(makeRuby(spelling,reading,parts),translation);
-        list.append(item);
-      }
-      section.append(list);content.append(section);
-    }
-    refresh();
-    if(!entries.length)content.append(makeElement('p','No ranked words available for this kanji.','muted'));
-    else if(fallback)content.append(makeElement('p','Showing the available study vocabulary. Expanded rankings are unavailable.','muted'));
-  }catch(error){
-    if(dialog.open)content.replaceChildren(makeElement('p','Common words could not be loaded. Reconnect and try again.','muted'));
-    console.warn('Common words popup:',error);
-  }
-}
+export function openCommonWords(character, reference, getPreferences, savePreferences) {
+  const dialog = makeElement('dialog', '', 'common-words-dialog');
+  dialog.setAttribute('aria-label', `Common words for ${character}`);
+  const header = makeElement('header', '', 'common-words-header');
+  const primary = makeElement('button', 'Set Primary Term', 'quiet');
+  const testable = makeElement('button', 'Testable Words', 'quiet');
+  const close = makeElement('button', '×', 'quiet common-words-close');
+  close.setAttribute('aria-label', 'Close common words');
+  header.append(primary, testable, close);
+  const status = makeElement('p', '', 'term-status');
+  status.setAttribute('role', 'status');
+  const content = makeElement('div', '', 'common-words-content');
+  dialog.append(header, status, content);
 
-export { openCommonWords };
+  let mode = '';
+  let saving = false;
+  const rows = [];
+  function refresh(proposal) {
+    const preferences = getPreferences();
+    primary.setAttribute('aria-pressed', mode === 'primary');
+    testable.setAttribute('aria-pressed', mode === 'testable');
+    status.textContent = mode === 'primary' ? 'Select the main word for this kanji.' :
+      mode === 'testable' ? 'Tap words to include or exclude them from quizzes.' : '';
+    for (const { row, word, note } of rows) {
+      const state = termState(character, word, preferences);
+      const active = state === 'primary';
+      const outside = mode === 'testable' && state === 'outside';
+      note.textContent = active ? '★ Primary term' : outside ? 'Outside frequency limit' : '';
+      const selected = mode === 'primary' ? (proposal ? proposal === word : active)
+        : mode === 'testable' && (active || state === 'included');
+      row.classList.toggle('selected', selected);
+      row.tabIndex = mode && !outside ? 0 : -1;
+      if (mode && !outside) {
+        row.setAttribute('role', 'button');
+        row.setAttribute('aria-pressed', selected);
+      } else {
+        row.removeAttribute('role');
+        row.removeAttribute('aria-pressed');
+      }
+    }
+  }
+
+  async function select(word) {
+    if (!mode || saving) return;
+    const previous = getPreferences();
+    const state = termState(character, word, previous);
+    if (state === 'primary') {
+      if (mode === 'testable') status.textContent = 'The primary term must remain included.';
+      return;
+    }
+    if (mode === 'testable' && state === 'outside') return;
+    if (mode === 'primary') {
+      refresh(word);
+      const confirmation = makeElement('dialog', '', 'term-confirm');
+      const old = primaryTerm(character, previous);
+      const ok = makeElement('button', 'OK', 'primary');
+      const cancel = makeElement('button', 'Cancel', 'quiet');
+      confirmation.append(makeElement('strong', 'Set as primary term?'),
+        makeElement('p', `${old.spelling} (${old.reading}) → ${word.spelling} (${word.reading})`), ok, cancel);
+      dialog.append(confirmation);
+      ok.onclick = () => confirmation.close('ok');
+      cancel.onclick = () => confirmation.close();
+      confirmation.showModal();
+      await new Promise(resolve => confirmation.onclose = resolve);
+      confirmation.remove();
+      if (!dialog.open || confirmation.returnValue !== 'ok') return refresh();
+    }
+    saving = true;
+    const saved = await savePreferences(previous, editTerm(previous, character, word, mode));
+    saving = false;
+    if (saved && mode === 'primary') mode = '';
+    refresh();
+    if (!saved) status.textContent = 'Could not save changes. Check storage and retry.';
+  }
+
+  const groups = [['kun', 'Kun’yomi (訓読み)'], ['on', 'On’yomi (音読み)'], ['other', 'Other / uncertain readings']];
+  const terms = commonTerms(character, getPreferences());
+  for (const [type, label] of groups) {
+    const list = makeElement('ol', '', 'common-words-list');
+    for (const word of terms) {
+      const { spelling, reading, readingParts, meaning, frequencyRank } = word;
+      if (classifyReading(character, spelling, reading, readingParts, reference) !== type) continue;
+      const row = makeElement('li');
+      const translation = makeElement('div', meaning, 'common-words-translation');
+      const note = makeElement('small');
+      if (frequencyRank) translation.append(makeElement('small', `Rank ${frequencyRank.toLocaleString()}`));
+      translation.append(note);
+      row.append(makeRuby(spelling, reading, readingParts), translation);
+      row.onclick = () => select(word);
+      row.onkeydown = event => {
+        if (mode && ['Enter', ' '].includes(event.key)) {
+          event.preventDefault();
+          select(word);
+        }
+      };
+      list.append(row);
+      rows.push({ row, word, note });
+    }
+    if (list.childElementCount) content.append(makeElement('h3', label), list);
+  }
+
+  function toggle(next) {
+    if (saving) return;
+    mode = mode === next ? '' : next;
+    refresh();
+  }
+  primary.onclick = () => toggle('primary');
+  testable.onclick = () => toggle('testable');
+  close.onclick = () => dialog.close();
+  dialog.onclose = () => dialog.remove();
+  refresh();
+  document.body.append(dialog);
+  dialog.showModal();
+}

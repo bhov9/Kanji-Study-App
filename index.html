@@ -52,9 +52,13 @@ layout: none
         <h2 id="settings-title" tabindex="-1">Settings</h2>
         <label for="writing-word-mode">Words per kanji in the writing quiz</label>
         <select id="writing-word-mode">
-          <option value="primary">One primary word</option>
-          <option value="multiple">Multiple common words</option>
+          <option value="primary">Primary Term Only</option>
+          <option value="multiple">Multiple Common Terms</option>
         </select>
+        <label id="frequency-setting" hidden>Additional word frequency limit
+          <select id="writing-frequency"></select>
+        </label>
+        <button type="button" class="quiet" id="most-frequent">Set All to Most Frequent Terms</button>
         <p id="writing-mode-status" role="status" hidden></p>
       </div>
     </section>

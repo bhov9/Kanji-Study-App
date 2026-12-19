@@ -2,7 +2,8 @@ import { setupHiragana } from './kids/hiragana/board.js';
 import { setupVocabulary } from './vocabulary.js';
 import { sectionPlans } from './section-plans.js';
 import { kanjiNotes } from './data.js';
-import { multipleWritingDeck, preferredWritingDeck, primaryWordChoices, primaryWritingDeck } from './writing-deck.js';
+import { primaryWritingDeck } from './writing-deck.js';
+import { legacyPreferences, limits, mostFrequent, nextTerm, normalizePreferences } from './writing-preferences.js';
 import { setupKanjiBrowser } from './browser.js';
 import { curriculumGrades, groups } from './curriculum.js';
 import { exampleFor, renderExample } from './examples.js';
@@ -21,13 +22,17 @@ import {
 
 const byId = id => document.getElementById(id);
 const storageKey = 'kanji-practice.progress';
-const writingModeKey = 'kanji-practice.writing-mode';
 const writingModeSelect = byId('writing-word-mode');
-let writingMode = 'primary';
-try {
-  if (localStorage.getItem(writingModeKey) === 'multiple') writingMode = 'multiple';
-} catch { /* Use the default when browser storage is unavailable. */ }
-writingModeSelect.value = writingMode;
+const frequencySelect = byId('writing-frequency');
+for (const limit of limits) frequencySelect.add(new Option(`Top ${limit.toLocaleString('en-US')} words`, limit));
+
+function renderSettings() {
+  const { mode, limit } = progress.writingPreferences;
+  writingModeSelect.value = mode;
+  frequencySelect.value = limit;
+  byId('frequency-setting').hidden = mode !== 'multiple';
+}
+
 const labels = { correct: 'Correct', incorrect: 'Incorrect', memorized: 'Memorized' };
 const memorizedPercent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 2 });
 const studyableCharacters = new Set(primaryWritingDeck.flatMap(word => word.studyTargets));
@@ -51,6 +56,9 @@ function loadProgress() {
   try {
     storedProgress = localStorage.getItem(storageKey);
     progress = storedProgress === null ? freshProgress() : parseProgress(storedProgress);
+    progress.writingPreferences = progress.writingPreferences == null
+      ? legacyPreferences(localStorage) : normalizePreferences(progress.writingPreferences);
+    renderSettings();
     storageReadable = true;
     message('status', '');
   } catch {
@@ -59,7 +67,7 @@ function loadProgress() {
   }
 }
 
-async function save(next, feedback) {
+async function save(next, feedback, preferencesOnly = false) {
   const expected = storedProgress;
   const write = () => {
     if (localStorage.getItem(storageKey) !== expected) return false;
@@ -76,6 +84,7 @@ async function save(next, feedback) {
     const saved = navigator.locks ? await navigator.locks.request(storageKey, write) : write();
     if (saved) return true;
     loadProgress();
+    if (preferencesOnly) return false;
     showWord();
     message('status', 'Progress changed in another window. The study prompt has been refreshed.');
   } catch {
@@ -128,8 +137,12 @@ function showWord(focus = false) {
     return;
   }
   const now = Date.now();
-  const deck = writingMode === 'multiple' ? multipleWritingDeck : preferredWritingDeck();
-  current = storageReadable ? chooseWord(deck, progress, now) : null;
+  // Schedule the kanji first so extra words never increase its review weight.
+  current = storageReadable ? chooseWord(primaryWritingDeck, progress, now) : null;
+  if (current) {
+    const word = nextTerm(current.targets[0], progress.writingPreferences, progress.reviews);
+    current.word = { ...word, studyTargets: current.targets };
+  }
   handwriting.reset(current?.targets ?? []);
   byId('show-answer').hidden = !current;
   byId('skip-word').hidden = !current;
@@ -242,15 +255,25 @@ document.querySelectorAll('[data-section]').forEach(button =>
 byId('section-plan').onclick = () => byId('plan-dialog').showModal();
 byId('section-progress').onclick = () => byId('open-progress').click();
 byId('open-settings').addEventListener('click', () => navigate('settings'));
-writingModeSelect.addEventListener('change', () => {
-  writingMode = writingModeSelect.value;
-  try {
-    localStorage.setItem(writingModeKey, writingMode);
-    message('writing-mode-status', selections.size || handwriting.hasDraft() ? 'This applies after the current card.' : '');
-  } catch {
-    message('writing-mode-status', 'This setting is active until you close or reload the app.');
-  }
-});
+async function savePreferences(previous, next) {
+  if (!storageReadable || previous !== progress.writingPreferences) return false;
+  const saved = await save({ ...progress, writingPreferences: next }, undefined, true);
+  renderSettings();
+  return saved;
+}
+
+async function updateSettings(next, success = 'Saved. Changes apply to subsequent questions.') {
+  const saved = await savePreferences(progress.writingPreferences, next);
+  message('writing-mode-status', saved ? success : 'Could not save settings. Check storage and retry.');
+}
+
+writingModeSelect.onchange = () => updateSettings({ ...progress.writingPreferences, mode: writingModeSelect.value });
+frequencySelect.onchange = () => updateSettings({ ...progress.writingPreferences, limit: Number(frequencySelect.value) });
+byId('most-frequent').onclick = () => {
+  if (!storageReadable || !confirm('This will replace your current primary term selections with the most frequently used eligible word for each kanji. Your learning progress will not be affected.')) return;
+  const { next, changed, missing } = mostFrequent(progress.writingPreferences);
+  updateSettings(next, `Changed ${changed} primary terms. Kept ${missing} without ranked candidates.`);
+};
 byId('start-study').addEventListener('click', () => navigate('study'));
 byId('check-reviews').addEventListener('click', () => showWord(true));
 function studyFeedbackContext(character) {
@@ -326,7 +349,7 @@ function renderCharacter(character, writingBox) {
       commonWords.disabled = true;
       try {
         const { openCommonWords } = await import('./common-words-popup.js');
-        if (commonWords.isConnected) await openCommonWords(character, kanjiReference[character], primaryWordChoices(character));
+        if (commonWords.isConnected) await openCommonWords(character, kanjiReference[character], () => progress.writingPreferences, savePreferences);
       } catch (error) {
         console.warn('Common words unavailable', error);
         window.alert('Common words are temporarily unavailable. Reconnect and try again.');
@@ -493,12 +516,18 @@ byId('backup-file').addEventListener('change', async event => {
     const { feedback, ...data } = JSON.parse(await file.text());
     const backup = parseProgress(JSON.stringify(data));
     const entries = feedback === undefined ? undefined : validateFeedback(feedback);
-    const target = entries === undefined ? 'progress' : 'progress and feedback';
+    const hasPreferences = data.writingPreferences != null && typeof data.writingPreferences === 'object'
+      && !Array.isArray(data.writingPreferences);
+    backup.writingPreferences = hasPreferences ? normalizePreferences(data.writingPreferences)
+      : progress.writingPreferences ?? normalizePreferences();
+    const target = 'progress' + (entries === undefined ? '' : ' and feedback') +
+      (hasPreferences ? ' and writing settings' : '');
     if (!confirm(`Replace the ${target} on this device with this backup?`)) return;
     if (!await save(backup, entries)) {
       message('backup-status', 'The backup could not be saved.');
       return;
     }
+    renderSettings();
     showWord();
     if (view === 'browser') browser.refresh();
     byId('export').disabled = false;
@@ -516,8 +545,10 @@ document.addEventListener('visibilitychange', () => {
 
 window.addEventListener('storage', event => {
   if (event.key !== storageKey && event.key !== null) return;
+  const { writingPreferences, ...before } = progress;
   loadProgress();
-  showWord();
+  const { writingPreferences: updated, ...after } = progress;
+  if (!storageReadable || JSON.stringify(before) !== JSON.stringify(after)) showWord();
   if (view === 'browser') browser.refresh();
   if (byId('progress').open) {
     byId('export').disabled = !storageReadable;
