@@ -348,11 +348,11 @@ function renderCharacter(character, writingBox) {
     commonWords.addEventListener('click', async () => {
       commonWords.disabled = true;
       try {
-        const { openCommonWords } = await import('./common-words-popup.js');
+        const { openCommonWords } = await import('./common-words-popup.js?v=2');
         if (commonWords.isConnected) await openCommonWords(character, kanjiReference[character], () => progress.writingPreferences, savePreferences);
       } catch (error) {
         console.warn('Common words unavailable', error);
-        window.alert('Common words are temporarily unavailable. Reconnect and try again.');
+        window.alert('Common Words could not open. Finish this card, then close all Kanji Practice windows and reopen the app.');
       } finally {
         commonWords.disabled = false;
       }

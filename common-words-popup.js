@@ -1,4 +1,4 @@
-import { commonTerms, editTerm, primaryTerm, termState } from './writing-preferences.js';
+import { commonTerms, editTerm, legacyPreferences, primaryTerm, termState } from './writing-preferences.js';
 
 function readingVariants(reading) {
   const result = new Set([reading]);
@@ -54,6 +54,12 @@ function makeRuby(spelling, reading, parts) {
 }
 
 export function openCommonWords(character, reference, getPreferences, savePreferences) {
+  // A pre-management shell can fetch this module while its replacement waits to activate.
+  const legacy = typeof getPreferences !== 'function' || typeof savePreferences !== 'function';
+  if (legacy) {
+    const snapshot = legacyPreferences(localStorage);
+    getPreferences = () => snapshot;
+  }
   const dialog = makeElement('dialog', '', 'common-words-dialog');
   dialog.setAttribute('aria-label', `Common words for ${character}`);
   const header = makeElement('header', '', 'common-words-header');
@@ -61,7 +67,13 @@ export function openCommonWords(character, reference, getPreferences, savePrefer
   const testable = makeElement('button', 'Testable Words', 'quiet');
   const close = makeElement('button', '×', 'quiet common-words-close');
   close.setAttribute('aria-label', 'Close common words');
-  header.append(primary, testable, close);
+  if (legacy) {
+    header.append(makeElement('span', 'Close all Kanji Practice windows and reopen to edit words.'));
+    navigator.serviceWorker?.getRegistration().then(registration => registration?.update()).catch(console.warn);
+  } else {
+    header.append(primary, testable);
+  }
+  header.append(close);
   const status = makeElement('p', '', 'term-status');
   status.setAttribute('role', 'status');
   const content = makeElement('div', '', 'common-words-content');
