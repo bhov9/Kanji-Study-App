@@ -417,3 +417,17 @@ dialog::backdrop { background: #292219a0; }
 #ranked-course h3[lang="ja"] { font: 2.5rem var(--mincho); text-align: center; }
 #ranked-course p[lang="ja"] { font: 1.2rem/2 var(--mincho); }
 #ranked-course small { overflow-wrap: anywhere; }
+
+#pronunciation { text-align: center; padding: clamp(12px, 3vw, 24px); }
+#pronunciation .sample { font: 600 clamp(21px, 5.7vw, 32px)/1.6 var(--mincho); }
+#pronunciation p { margin: .5rem 0 1rem; }
+#pronunciation small { display: block; color: var(--muted); margin-top: .65rem; line-height: 1.5; }
+#pronunciation [role=status] { color: var(--indigo); font-weight: 650; }
+.voice-actions, .pitch-key { display: flex; gap: 6px; justify-content: center; }
+.voice-actions button { min-height: 44px; padding: 6px 4px; flex: 1; font-size: clamp(13px, 3.6vw, 16px); }
+.voice-actions button:last-child { flex: 1.45; }
+.voice-actions .active { background: var(--crimson); }
+.pitch-key { margin: 1.25rem 0 .5rem; gap: 1.4rem; font-size: .9rem; }
+.pitch-key span::before { content: ''; display: inline-block; width: 20px; margin-right: 6px; vertical-align: middle; border-top: 3px solid #215fbc; }
+.pitch-key span + span::before { border-color: #08774f; }
+#pronunciation canvas { display: block; width: 100%; height: clamp(205px, 31vh, 320px); background: #fffaf1; border-radius: 8px; }

@@ -1,6 +1,7 @@
 import { setupHiragana } from './kids/hiragana/board.js';
 import { setupVocabulary } from './vocabulary.js';
 import { sectionPlans } from './section-plans.js';
+import { openPronunciation } from './pronunciation/practice.js';
 import { kanjiNotes } from './data.js';
 import { primaryWritingDeck } from './writing-deck.js';
 import { legacyPreferences, limits, mostFrequent, nextTerm, normalizePreferences } from './writing-preferences.js';
@@ -174,7 +175,13 @@ const hiragana = setupHiragana(byId('hiragana-view'));
 document.querySelectorAll('[data-kids-nav]').forEach(button =>
   button.addEventListener('click', () => navigate(button.dataset.kidsNav)));
 
+let closePronunciation;
+window.addEventListener('pagehide', () => {
+  if (closePronunciation) navigate('menu');
+});
 function navigate(nextView) {
+  closePronunciation?.();
+  closePronunciation = null;
   if (view === 'hiragana') hiragana.stop();
   if (view === 'study') {
     for (const area of practiceAreas.values()) area.selectWrite();
@@ -241,7 +248,8 @@ function openSection(section) {
   byId('kanji-section').hidden = section !== 'Kanji';
   byId('vocabulary-section').hidden = section !== 'Vocabulary';
   const placeholder = byId('section-placeholder');
-  placeholder.hidden = section === 'Kanji' || section === 'Vocabulary';
+  placeholder.hidden = ['Kanji', 'Vocabulary', 'Pronunciation'].includes(section);
+  if (section === 'Pronunciation') closePronunciation = openPronunciation(byId('pronunciation'));
   placeholder.textContent = placeholder.hidden ? '' : 'Reviewed lessons are planned for this section.';
   const items = sectionPlans[section] ?? [];
   byId('section-plan').hidden = !items.length;

@@ -5,6 +5,9 @@ layout: none
 const prefix = `kanji-practice:${self.registration.scope}:`;
 const cacheName = `${prefix}{{ site.time | date: "%s" }}-{{ site.github.build_revision }}`;
 const appShell = [
+  './pronunciation/practice.js', './pronunciation/pitch.js', './pronunciation/capture.js',
+  './pronunciation/movie.wav', './pronunciation/pitchy.js', './pronunciation/fft.js',
+  './licenses/pitchy.txt', './licenses/fft.txt',
   './', './index.html', './style.css', './app.js', './data.js', './study.js', './writing-curriculum.js', './writing-deck.js', './writing-preferences.js',
   './common-words-popup.js?v=2',
   './manifest.webmanifest', './icons/jinchu-apple.png', './icons/jinchu-192.png', './icons/jinchu-512.png',

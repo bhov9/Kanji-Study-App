@@ -52,3 +52,18 @@ The CSS uses fonts already installed on the device. The app ships no font files 
 The course combines the Shiberu Japanese Word Frequency List 2026 by Shiberu ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) with adapted JMdict entry, gloss and POS data from EDRDG ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). [Shiberu source](https://shiberu.app/japanese-frequency-list) · [JMdict](https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html)
 
 Japanese example sentences, English translations and available Japanese transcriptions come from community contributors to Tatoeba. The app credits the sentence contributors and links each text to its source ID. Examples may lack professional review. The weekly text exports carry [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). Records listed in each language's CC0 export are marked [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Reading annotations use the Tatoeba export with contributor credit. [Tatoeba downloads](https://tatoeba.org/en/downloads) · [EDRDG indexing](https://www.edrdg.org/wiki/Sentence-Dictionary_Linking.html) · [Snapshot and transformation notes](scripts/ranked-vocabulary.md)
+
+## Pronunciation practice
+
+The reference in [movie.wav](pronunciation/movie.wav) was synthesized locally with
+[Style-Bert-VITS2](https://github.com/litagin02/Style-Bert-VITS2) 2.5.0,
+[litagin’s JVNV F1 JP-Extra model](https://huggingface.co/litagin/style_bert_vits2_jvnv/tree/main/jvnv-F1-jp)
+trained on the [JVNV corpus](https://sites.google.com/site/shinnosuketakamichi/research-topics/jvnv_corpus).
+The model and this generated recording are licensed under
+[CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt). The recording uses Japanese,
+Neutral style, normal speed and the sentence 昨日、映画を見ました。 No model weights are distributed.
+
+[Pitchy 4.1.0](https://github.com/ianprime0509/pitchy) by Ian Johnson
+([MIT](licenses/pitchy.txt)) and [fft.js 4.0.4](https://github.com/indutny/fft.js)
+by Fedor Indutny ([MIT](licenses/fft.txt)) are bundled locally in pronunciation/.
+The import and export statements were adapted for native browser modules.

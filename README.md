@@ -84,3 +84,24 @@ After revealing the answer, each tested kanji has a Stroke Order panel. The PWA 
 Add records under the vocabulary ID in `examples.js`. Each sentence uses a list of plain Japanese strings, furigana segments such as `{ ruby: '明治', reading: 'めいじ' }`, and exactly one `{ target: true }` slot. The app takes the kana and kanji for the slot from the vocabulary entry. Keep all target characters out of the other segments. Use furigana for difficult or above-grade kanji.
 
 Optional `translation` starts collapsed. A `historicalNote` and its `sources` become available after reveal. Keep drafts out of study until their Japanese has been reviewed and historical claims have been checked against sources. The app displays the first entry marked `reviewed` or `source-checked`, with no empty example frame for words without one.
+
+### Regenerating the pronunciation sample
+
+Use a separate Python 3.11 environment outside the published site. Download the
+three F1 files linked in [the notices](THIRD-PARTY-NOTICES.md) to MODEL_DIR
+and the tokenizer, config and safetensors from
+[Japanese DeBERTa](https://huggingface.co/ku-nlp/deberta-v2-large-japanese-char-wwm)
+to BERT_DIR. The first run may download the Open JTalk dictionary.
+
+~~~sh
+python -m pip install style-bert-vits2==2.5.0 torch==2.5.1 transformers==4.46.3 "numpy<2" "setuptools<81" scipy soundfile sentencepiece
+python scripts/generate-pronunciation.py MODEL_DIR BERT_DIR pronunciation/movie.wav
+node --test tests/pronunciation.test.mjs
+~~~
+
+Use --text for a different sentence and recheck graph label timing after generation.
+[Mecari](https://google.github.io/mecari/) and [OJAD Suzuki-kun](https://www.gavo.t.u-tokyo.ac.jp/ojad/phrasing)
+both predicted downsteps after の in 昨日 and ま in 見ました. Mecari predicted
+an initial accent for 映画 while OJAD kept 映画を unaccented. The blue curve
+measures the bundled recording. Pitch similarity is an experimental comparison
+of voiced frames and cannot identify words or assess individual sounds.

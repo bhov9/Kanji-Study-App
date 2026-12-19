@@ -95,6 +95,22 @@ layout: none
       </div>
       </div>
       <p id="section-placeholder" class="muted" hidden></p>
+      <div id="pronunciation" class="card" hidden>
+        <div lang="ja" class="sample">昨日、映画を見ました。</div>
+        <div lang="ja">きのう、えいがをみました。</div>
+        <p class="muted">I watched a movie yesterday.</p>
+        <div class="voice-actions">
+          <button class="quiet" disabled>Listen</button>
+          <button class="primary" disabled>Record</button>
+          <button class="quiet" disabled>My recording</button>
+        </div>
+        <div class="pitch-key"><span>Reference</span><span>My pitch</span></div>
+        <canvas role="img" aria-label="Relative pitch from low to high across きのう、えいがをみました"></canvas>
+        <p role="status"></p>
+        <small>Experimental pitch comparison only. It cannot check words or individual sounds. Shaded areas show larger pitch differences.</small>
+        <small>Your recording stays on this device until you record again or leave.</small>
+        <small>Voice · litagin JVNV F1 (JP-Extra) · <a href="licenses/CC-BY-SA-4.0.txt" target="_blank" rel="noopener">CC BY-SA 4.0</a></small>
+      </div>
       <div id="vocabulary-section" hidden>
         <p id="vocab-coverage"></p><p role="status" id="vocab-status"></p>
         <div id="vocab-browse">
