@@ -59,7 +59,7 @@ function makeRuby(spelling, reading, parts) {
   return word;
 }
 
-async function openCommonWords(character, reference) {
+async function openCommonWords(character, reference, choices) {
   const dialog=makeElement('dialog','','common-words-dialog');
   if(typeof dialog.showModal!=='function') throw new Error('Dialog unavailable');
   const header=makeElement('header','','common-words-header');
@@ -89,6 +89,33 @@ async function openCommonWords(character, reference) {
     }
     if(!dialog.open)return;
     content.replaceChildren();
+    let selected = choices.selected;
+    const status = makeElement('p');
+    status.setAttribute('role', 'status');
+    const reset = makeElement('button', 'Restore default', 'quiet');
+    reset.type = 'button';
+    const controls = [];
+    const matches = word => word.spelling === selected.spelling && word.reading === selected.reading;
+    function refresh() {
+      status.textContent = `Primary word: ${selected.spelling} (${selected.reading}). Used in One primary word mode.`;
+      reset.disabled = matches(choices.original);
+      for (const { button, word } of controls) {
+        button.disabled = matches(word);
+        button.textContent = button.disabled ? 'Primary word' : 'Use for testing';
+        button.setAttribute('aria-label', button.textContent + ' · ' + word.spelling + ' (' + word.reading + ')');
+      }
+    }
+    function select(word) {
+      try {
+        choices.save(word);
+        selected = word;
+        refresh();
+      } catch {
+        status.textContent = 'Could not save the primary word. Check browser storage and try again.';
+      }
+    }
+    reset.addEventListener('click', () => select(choices.original));
+    content.append(status, reset);
     const groups=[['kun','Kun’yomi (訓読み)'],['on','On’yomi (音読み)'],['other','Other / uncertain readings']];
     for(const [type,label] of groups){
       const matching=entries.filter(row=>classifyReading(character,row[2],row[3],row[6],reference)===type);
@@ -100,11 +127,18 @@ async function openCommonWords(character, reference) {
         const item=makeElement('li');
         const translation=makeElement('div','','common-words-translation');
         translation.append(makeElement('span',meaning),makeElement('small',`Rank ${rank.toLocaleString()}`));
+        const word = { spelling, reading, meaning, readingParts: parts };
+        const button = makeElement('button', '', 'quiet');
+        button.type = 'button';
+        button.addEventListener('click', () => select(word));
+        controls.push({ button, word });
+        translation.append(button);
         item.append(makeRuby(spelling,reading,parts),translation);
         list.append(item);
       }
       section.append(list);content.append(section);
     }
+    refresh();
     if(!entries.length)content.append(makeElement('p','No ranked words available for this kanji.','muted'));
     else if(fallback)content.append(makeElement('p','Showing the available study vocabulary. Expanded rankings are unavailable.','muted'));
   }catch(error){

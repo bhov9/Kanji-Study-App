@@ -11,6 +11,49 @@ export const primaryWritingDeck = Object.entries(primaryWritingIds).map(([charac
   studyTargets: [character],
 }));
 
+const preferencePrefix = 'kanji-practice.primary-word.';
+const primaryIndexes = new Map(primaryWritingDeck.map((word, i) => [word.studyTargets[0], i]));
+
+function preferredWord(character) {
+  const original = primaryWritingDeck[primaryIndexes.get(character)];
+  try {
+    const saved = JSON.parse(localStorage.getItem(preferencePrefix + character));
+    if (typeof saved?.spelling !== 'string' || !saved.spelling.includes(character) ||
+        typeof saved.reading !== 'string' || !saved.reading || typeof saved.meaning !== 'string') return original;
+    const { spelling, reading, meaning, readingParts } = saved;
+    return {
+      id: `primary:${character}:${spelling}:${reading}`, spelling, reading, meaning, readingParts,
+      characters: [...new Set([...spelling].filter(c => /\p{Script=Han}/u.test(c)))],
+      studyTargets: [character],
+    };
+  } catch { return original; }
+}
+
+export function primaryWordChoices(character) {
+  const original = primaryWritingDeck[primaryIndexes.get(character)];
+  return {
+    original,
+    selected: preferredWord(character),
+    save(word) {
+      const key = preferencePrefix + character;
+      if (word.spelling === original.spelling && word.reading === original.reading) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(word));
+    },
+  };
+}
+
+export function preferredWritingDeck() {
+  const deck = primaryWritingDeck.slice();
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(preferencePrefix)) continue;
+      const character = key.slice(preferencePrefix.length);
+      if (primaryIndexes.has(character)) deck[primaryIndexes.get(character)] = preferredWord(character);
+    }
+  } catch { /* Use curriculum words when preferences are unavailable. */ }
+  return deck;
+}
+
 const asHiragana = text => text.replace(/[ァ-ヶ]/gu, kana => String.fromCharCode(kana.charCodeAt(0) - 96));
 
 function commonTargets(word) {

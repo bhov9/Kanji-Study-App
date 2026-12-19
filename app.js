@@ -2,7 +2,7 @@ import { setupHiragana } from './kids/hiragana/board.js';
 import { setupVocabulary } from './vocabulary.js';
 import { sectionPlans } from './section-plans.js';
 import { kanjiNotes } from './data.js';
-import { multipleWritingDeck, primaryWritingDeck } from './writing-deck.js';
+import { multipleWritingDeck, preferredWritingDeck, primaryWordChoices, primaryWritingDeck } from './writing-deck.js';
 import { setupKanjiBrowser } from './browser.js';
 import { curriculumGrades, groups } from './curriculum.js';
 import { exampleFor, renderExample } from './examples.js';
@@ -128,7 +128,7 @@ function showWord(focus = false) {
     return;
   }
   const now = Date.now();
-  const deck = writingMode === 'multiple' ? multipleWritingDeck : primaryWritingDeck;
+  const deck = writingMode === 'multiple' ? multipleWritingDeck : preferredWritingDeck();
   current = storageReadable ? chooseWord(deck, progress, now) : null;
   handwriting.reset(current?.targets ?? []);
   byId('show-answer').hidden = !current;
@@ -326,7 +326,7 @@ function renderCharacter(character, writingBox) {
       commonWords.disabled = true;
       try {
         const { openCommonWords } = await import('./common-words-popup.js');
-        if (commonWords.isConnected) await openCommonWords(character, kanjiReference[character]);
+        if (commonWords.isConnected) await openCommonWords(character, kanjiReference[character], primaryWordChoices(character));
       } catch (error) {
         console.warn('Common words unavailable', error);
         window.alert('Common words are temporarily unavailable. Reconnect and try again.');
