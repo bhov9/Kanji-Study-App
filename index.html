@@ -99,17 +99,43 @@ layout: none
         <div lang="ja" class="sample">昨日、映画を見ました。</div>
         <div lang="ja">きのう、えいがをみました。</div>
         <p class="muted">I watched a movie yesterday.</p>
+        <div class="voice-options">
+          <label>Voice<select id="voice">
+            <option value="relaxed">F1 relaxed</option>
+            <option value="neutral">F2 neutral</option>
+            <option value="movie">F1 original</option>
+          </select></label>
+          <label>Speed<select id="speed">
+            <option value=".5">50%</option><option value=".75">75%</option>
+            <option value=".9">90%</option><option value="1" selected>100%</option>
+          </select></label>
+          <label>Mode<select id="mode">
+            <option>Free</option><option>Guided</option><option>Shadow</option>
+          </select></label>
+        </div>
         <div class="voice-actions">
           <button class="quiet" disabled>Listen</button>
           <button class="primary" disabled>Record</button>
           <button class="quiet" disabled>My recording</button>
         </div>
         <div class="pitch-key"><span>Reference</span><span>My pitch</span></div>
-        <canvas role="img" aria-label="Relative pitch from low to high across きのう、えいがをみました"></canvas>
+        <div class="pitch-plot">
+          <canvas role="img" aria-label="Relative pitch from low to high across きのう、えいがをみました"></canvas>
+          <div class="pitch-phrases" lang="ja">
+            <button aria-label="Replay 昨日">昨日</button>
+            <button aria-label="Replay 映画を">映画を</button>
+            <button aria-label="Replay 見ました">見ました</button>
+          </div>
+        </div>
         <p role="status"></p>
-        <small>Experimental pitch comparison only. It cannot check words or individual sounds. Shaded areas show larger pitch differences.</small>
+        <details>
+          <summary>Accent details</summary>
+          <div class="accent-patterns"></div>
+          <small>Raised kana indicate high pitch. A number marks the mora before the drop. [0] has no drop. These dictionary patterns can vary in a sentence. The blue line measures the selected recording.</small>
+        </details>
+        <small>Tap a phrase to listen. Orange shading marks larger differences. Experimental similarity measures pitch only. Other accents can be valid.</small>
         <small>Your recording stays on this device until you record again or leave.</small>
-        <small>Voice · litagin JVNV F1 (JP-Extra) · <a href="licenses/CC-BY-SA-4.0.txt" target="_blank" rel="noopener">CC BY-SA 4.0</a></small>
+        <small>Voices · litagin JVNV F1 &amp; F2 (JP-Extra) · <a href="licenses/CC-BY-SA-4.0.txt" target="_blank" rel="noopener">CC BY-SA 4.0</a></small>
       </div>
       <div id="vocabulary-section" hidden>
         <p id="vocab-coverage"></p><p role="status" id="vocab-status"></p>

@@ -4,7 +4,7 @@ const median = values => values.sort((a,b) => a-b)[Math.floor(values.length/2)];
 
 // Process only new windows while recording. Each frame retains its position,
 // including gaps, so unvoiced consonants never become interpolated pitches.
-export function analyzer(rate) {
+export function analyzer(rate, keepTiming = false) {
   const size = Math.round(rate * .045);
   const hop = Math.round(rate * .015);
   const detector = PitchDetector.forFloat32Array(size);
@@ -24,10 +24,14 @@ export function analyzer(rate) {
       return near.length >= 3 ? median(near) : null;
     });
     const voiced = smooth.filter(Boolean);
-    if (!voiced.length) return [];
+    if (!voiced.length) return keepTiming ? smooth : [];
     const base = median(voiced);
-    return smooth.slice(smooth.findIndex(Boolean), smooth.findLastIndex(Boolean)+1)
-      .map(hz => hz ? 12*Math.log2(hz/base) : null);
+    const frames = keepTiming ? smooth : smooth.slice(smooth.findIndex(Boolean), smooth.findLastIndex(Boolean)+1);
+    return frames.map((hz,i) => {
+      if (!hz) return null;
+      const mean = ((frames[i-1] || hz) + 2*hz + (frames[i+1] || hz))/4;
+      return 12*Math.log2(mean/base);
+    });
   };
 }
 
@@ -47,9 +51,9 @@ function stretch(points, length) {
   return Array.from({length}, (_,i) => points[Math.round(i*(points.length-1)/(length-1))]);
 }
 
-export function compare(reference, take) {
+export function compare(reference, take, speed = 1) {
   const retry = { line: take, score: null, differences: [] };
-  const tempo = take.length / reference.length;
+  const tempo = take.length * speed / reference.length;
   if (tempo < .55 || tempo > 1.9) return retry;
   const a = pause(reference), b = pause(take);
   let line = stretch(take,reference.length);
@@ -68,12 +72,13 @@ export function compare(reference, take) {
       values.length < 32 ||
       [0,1,2].some(n => errors.slice(Math.floor(n*line.length/3), Math.floor((n+1)*line.length/3))
         .filter(x => x != null).length < 5)) return retry;
-  const mae = matches.reduce((a,b) => a+b,0) / matches.length;
+  // Allow small differences in sentence intonation without changing F0.
+  const mae = matches.reduce((a,b) => a+Math.max(0,b-.35),0) / matches.length;
   const differences = [];
   let start = 0;
   for (let i=0; i<=errors.length; i++) {
-    if (errors[i] >= 3) continue;
-    if (i-start >= 5) differences.push([start,i]);
+    if (errors[i] >= 2.5) continue;
+    if (i-start >= 4) differences.push([start,i]);
     start = i+1;
   }
   return { line, differences, score: Math.max(0, Math.round(100-12*mae)) };

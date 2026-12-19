@@ -105,3 +105,14 @@ both predicted downsteps after の in 昨日 and ま in 見ました. Mecari pre
 an initial accent for 映画 while OJAD kept 映画を unaccented. The blue curve
 measures the bundled recording. Pitch similarity is an experimental comparison
 of voiced frames and cannot identify words or assess individual sounds.
+
+For the additional takes, pass --preset relaxed with the F1 model directory or
+--preset neutral with the F2 JP-Extra directory. Use relaxed.wav and neutral.wav
+respectively. The onset times in pronunciation/sentence.js come from JP-Extra
+phoneme durations. The app runs Pitchy on the selected audio locally.
+
+Guided and Shadow use the selected speed and a three-second countdown.
+Free uses the learner’s natural tempo. Similarity allows 0.35 semitones of
+variation per matched frame. Dictionary variants shown in Accent details may
+differ from the reference. The app cannot reliably separate a speaker echo
+from the learner, so Shadow provides a visual comparison without a score.

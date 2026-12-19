@@ -67,3 +67,9 @@ Neutral style, normal speed and the sentence 昨日、映画を見ました。 N
 ([MIT](licenses/pitchy.txt)) and [fft.js 4.0.4](https://github.com/indutny/fft.js)
 by Fedor Indutny ([MIT](licenses/fft.txt)) are bundled locally in pronunciation/.
 The import and export statements were adapted for native browser modules.
+
+The alternate recordings [relaxed.wav](pronunciation/relaxed.wav) and
+[neutral.wav](pronunciation/neutral.wav) use the same engine and JVNV corpus,
+with litagin’s F1 and [F2 JP-Extra](https://huggingface.co/litagin/style_bert_vits2_jvnv/tree/main/jvnv-F2-jp)
+respectively. Both are new Neutral-style syntheses with changed punctuation,
+seed and duration, distributed under [CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt).
