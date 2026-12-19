@@ -14,7 +14,7 @@ export function position(voice, seconds) {
   return i+fraction;
 }
 
-export function draw(canvas, voice, reference, result, marker) {
+function surface(canvas) {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   const ratio = devicePixelRatio || 1;
   if (canvas.width !== Math.round(w*ratio) || canvas.height !== Math.round(h*ratio)) {
@@ -25,18 +25,53 @@ export function draw(canvas, voice, reference, result, marker) {
   c.setTransform(ratio,0,0,ratio,0,0);
   c.clearRect(0,0,w,h);
   const unit = w*.88/11;
+  return {c,w,h,unit};
+}
+
+// A categorical diagram, independent of the speaker and the acoustic data.
+export function drawStandard(canvas) {
+  const {c,w,unit} = surface(canvas);
+  c.textAlign = 'center';
+  c.font = '12px system-ui';
+  c.fillStyle = '#625b50';
+  c.fillText('H',w*.05,19);
+  c.fillText('L',w*.05,42);
+  let start = 0;
+  for (const [levels,label] of [['LHH','平板 [0]'],['LHHH','平板 [0]'],['LHLL','中高 [2]']]) {
+    const centers = [...levels].map((level,i) => [w*.1+(start+i+.5)*unit,level==='H'?15:38]);
+    c.strokeStyle = c.fillStyle = '#233b58';
+    c.lineWidth = 2;
+    c.beginPath();
+    for (const [x,y] of centers) c.lineTo(x,y);
+    c.stroke();
+    centers.forEach(([x,y],i)=>{
+      c.beginPath();
+      c.arc(x,y,4,0,Math.PI*2);
+      c.fill();
+      c.font = '600 '+Math.min(19,unit*.78)+'px system-ui';
+      c.fillText(reading[start+i],x,65);
+    });
+    c.font = '13px system-ui';
+    c.fillText(label,w*.1+(start+levels.length/2)*unit,87);
+    start += levels.length;
+  }
+}
+
+export function draw(canvas, voice, reference, result, marker) {
+  const {c,w,h,unit} = surface(canvas);
   const x = time => w*.1+unit*position(voice,time);
   const {line=[],differences=[]} = result;
   const top = 20, bottom = h-43;
-  const high = Math.max(2,...reference)+.6, low = Math.min(-2,...reference)-.6;
+  const high = 7, low = -7;
   const y = p => top+(bottom-top)*(high-Math.min(high,Math.max(low,p)))/(high-low);
   c.fillStyle = '#ed8b2638';
   for (const [a,b] of differences) c.fillRect(x(a),10,x(b)-x(a),bottom);
   c.font = '12px system-ui';
   c.textAlign = 'left';
   c.fillStyle = '#645f54';
-  c.fillText('High',2,top+4);
-  c.fillText('Low',2,bottom+4);
+  c.fillText('+7',5,top+4);
+  c.fillText('0',9,(top+bottom)/2+4);
+  c.fillText('−7',5,bottom+4);
   c.strokeStyle = '#d9d2c4';
   c.setLineDash([5,5]);
   c.lineWidth = 1;

@@ -101,9 +101,15 @@ layout: none
         <p class="muted">I watched a movie yesterday.</p>
         <div class="voice-options">
           <label>Voice<select id="voice">
+            <optgroup label="VOICEVOX Nemo">
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+            </optgroup>
+            <optgroup label="JVNV comparison">
             <option value="relaxed">F1 relaxed</option>
             <option value="neutral">F2 neutral</option>
             <option value="movie">F1 original</option>
+            </optgroup>
           </select></label>
           <label>Speed<select id="speed">
             <option value=".5">50%</option><option value=".75">75%</option>
@@ -118,8 +124,11 @@ layout: none
           <button class="primary" disabled>Record</button>
           <button class="quiet" disabled>My recording</button>
         </div>
-        <div class="pitch-key"><span>Reference</span><span>My pitch</span></div>
         <div class="pitch-plot">
+          <div class="pitch-title">Standard pitch accent</div>
+          <canvas class="standard" role="img" aria-label="昨日 LHH 平板型 0, 映画を LHHH 平板型 0, 見ました LHLL 中高型 2"></canvas>
+          <div class="pitch-title">Actual speech pitch <span>· semitones</span></div>
+          <div class="pitch-key"><span>Reference</span><span>My pitch</span></div>
           <canvas role="img" aria-label="Relative pitch from low to high across きのう、えいがをみました"></canvas>
           <div class="pitch-phrases" lang="ja">
             <button aria-label="Replay 昨日">昨日</button>
@@ -133,8 +142,9 @@ layout: none
           <div class="accent-patterns"></div>
           <small>Raised kana indicate high pitch. A number marks the mora before the drop. [0] has no drop. These dictionary patterns can vary in a sentence. The blue line measures the selected recording.</small>
         </details>
-        <small>Tap a phrase to listen. Orange shading marks larger differences. Experimental similarity measures pitch only. Other accents can be valid.</small>
+        <small>Tap a phrase to listen. Orange marks larger differences. The experimental score measures imitation of this recording. Other Japanese accent patterns can also be correct.</small>
         <small>Your recording stays on this device until you record again or leave.</small>
+        <small>VOICEVOX Nemo · <a href="https://voicevox.hiroshiba.jp/nemo/term/" target="_blank" rel="noopener">Terms</a></small>
         <small>Voices · litagin JVNV F1 &amp; F2 (JP-Extra) · <a href="licenses/CC-BY-SA-4.0.txt" target="_blank" rel="noopener">CC BY-SA 4.0</a></small>
       </div>
       <div id="vocabulary-section" hidden>

@@ -73,3 +73,14 @@ The alternate recordings [relaxed.wav](pronunciation/relaxed.wav) and
 with litagin’s F1 and [F2 JP-Extra](https://huggingface.co/litagin/style_bert_vits2_jvnv/tree/main/jvnv-F2-jp)
 respectively. Both are new Neutral-style syntheses with changed punctuation,
 seed and duration, distributed under [CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt).
+
+### VOICEVOX Nemo
+
+[female.wav](pronunciation/female.wav) and [male.wav](pronunciation/male.wav)
+were generated locally using [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/)
+0.26.0, 女声6 and 男声1. These recordings are separate from the JVNV license above.
+Use requires VOICEVOX Nemo credit and compliance with the
+[VOICEVOX Nemo terms](https://voicevox.hiroshiba.jp/nemo/term/), including
+the prohibition on machine learning use. Anyone granting further permission
+to use these recordings must require recipients to comply with the voice
+library terms and pass both obligations on to subsequent recipients.

@@ -1,6 +1,6 @@
 import { analyzer, compare } from './pitch.js';
 import { voices, showAccents } from './sentence.js';
-import { draw } from './graph.js';
+import { draw, drawStandard } from './graph.js';
 
 const hints = {
   Free: 'Record at your own pace.',
@@ -13,7 +13,7 @@ export function openPronunciation(root) {
   const [selector,speed,mode] = root.querySelectorAll('select');
   const phrases = root.querySelectorAll('.pitch-phrases button');
   const status = root.querySelector('[role=status]');
-  const canvas = root.querySelector('canvas');
+  const [standard,canvas] = root.querySelectorAll('canvas');
   const context = new AudioContext();
   const audio = new Audio();
   audio.preload = 'auto';
@@ -25,7 +25,8 @@ export function openPronunciation(root) {
   root.hidden = false;
   showAccents(root.querySelector('.accent-patterns'));
   const render = () => { if (reference) draw(canvas,voice,reference,result,marker); };
-  const observer = new ResizeObserver(render);
+  const observer = new ResizeObserver(() => { drawStandard(standard); render(); });
+  observer.observe(standard);
   observer.observe(canvas);
 
   function controls() {
@@ -102,7 +103,7 @@ export function openPronunciation(root) {
   function listenTo(part) {
     if (busy || !reference) return;
     halt();
-    if (part == null) canvas.scrollIntoView({block:'nearest'});
+    if (part == null) canvas.parentElement.scrollIntoView({block:'nearest'});
     const [from,to] = part == null ? [0,Infinity] : voice.phrases[part];
     listen.textContent = 'Stop';
     playAt(from).catch(error => {
@@ -122,9 +123,10 @@ export function openPronunciation(root) {
   listen.onclick = () => audio.paused ? listenTo() : halt();
   phrases.forEach((button,i) => { button.onclick = () => listenTo(i); });
   canvas.onclick = e => {
-    const column = (e.offsetX/canvas.clientWidth-.1)/.08;
+    const column = (e.offsetX/e.currentTarget.clientWidth-.1)/.08;
     listenTo(column < 3 ? 0 : column < 7 ? 1 : 2);
   };
+  standard.onclick = canvas.onclick;
   replay.onclick = async () => {
     halt();
     await context.resume();
@@ -149,13 +151,13 @@ export function openPronunciation(root) {
     const time = i => .0225+(first+i)*.015;
     result = {line: match.line, time, differences: match.differences.map(pair=>pair.map(time))};
     say(shadow ? 'Shadow replay ready. Possible reference bleed makes scoring unreliable.'
-      : 'Pitch similarity · '+match.score+'%');
+      : 'Pitch similarity to recording · '+match.score+'%');
   }
 
   async function start() {
     halt();
     if (canvas.getBoundingClientRect().bottom > innerHeight) {
-      listen.parentElement.scrollIntoView({block:'start'});
+      canvas.parentElement.scrollIntoView({block:'nearest'});
     }
     const shadow = mode.value === 'Shadow';
     const guided = mode.value !== 'Free';
@@ -274,7 +276,7 @@ export function openPronunciation(root) {
     context.close();
     observer.disconnect();
     document.removeEventListener('visibilitychange',interrupt);
-    for (const element of [listen,record,replay,canvas,...phrases]) element.onclick = null;
+    for (const element of [listen,record,replay,standard,canvas,...phrases]) element.onclick = null;
     selector.onchange = mode.onchange = speed.onchange = null;
     take = null;
     canvas.width = 0;

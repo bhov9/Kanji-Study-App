@@ -7,6 +7,7 @@ const cacheName = `${prefix}{{ site.time | date: "%s" }}-{{ site.github.build_re
 const appShell = [
   './pronunciation/practice.js', './pronunciation/pitch.js', './pronunciation/capture.js',
   './pronunciation/graph.js', './pronunciation/sentence.js', './pronunciation/relaxed.wav', './pronunciation/neutral.wav',
+  './pronunciation/nemo.js', './pronunciation/female.wav', './pronunciation/male.wav',
   './pronunciation/movie.wav', './pronunciation/pitchy.js', './pronunciation/fft.js',
   './licenses/pitchy.txt', './licenses/fft.txt',
   './', './index.html', './style.css', './app.js', './data.js', './study.js', './writing-curriculum.js', './writing-deck.js', './writing-preferences.js',

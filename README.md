@@ -116,3 +116,37 @@ Free uses the learner’s natural tempo. Similarity allows 0.35 semitones of
 variation per matched frame. Dictionary variants shown in Accent details may
 differ from the reference. The app cannot reliably separate a speaker echo
 from the learner, so Shadow provides a visual comparison without a score.
+
+### VOICEVOX Nemo teaching recordings
+
+Start the [Nemo CPU engine](https://github.com/VOICEVOX/voicevox_nemo_engine)
+locally. With Node 24 run these commands from the project root. NEMO_PORT
+defaults to 50121. The first command replaces the two Nemo WAVs and nemo.js.
+
+~~~sh
+node scripts/generate-nemo.mjs
+node scripts/check-nemo.mjs
+node --test tests/pronunciation.test.mjs
+~~~
+
+The generator checks the returned 3/4/2 accents, 11 morae and devoiced し
+before synthesis. Both voices use the same LHH / LHHH / LHLL pattern.
+Default global speed, intonation and pitch scales are retained. Per-mora
+pitch targets and minimum vowel durations are adjusted for clarity, with
+a 160 ms pause. The timing map uses the engine’s phoneme frame counts.
+Both graphs share mora columns. The acoustic graph uses a fixed ±7 semitone
+range around each speaker’s median. Gaps indicate unreliable or absent F0.
+
+Pitchy measurements on the 24 kHz WAV files, in relative semitones, are
+shown below. The diagnostic groups frame centers by synthesis boundaries.
+A window near し can include the end of ま. No pitch is required for し.
+
+| VOICEVOX Nemo | き | の | う | え | い | が | を | み | ま | し | た |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 女声6 | −2.8 | 0.5 | 0.1 | −0.7 | 0.7 | 0.6 | 0.2 | −3.3 | 0.1 | — | −3.6 |
+| 男声1 | −2.2 | 0.4 | 0.5 | −4.6 | 0.7 | 0.8 | 0.4 | −2.3 | −0.1 | 0.1 | −3.4 |
+
+These measurements support the intended rises and the lower final た.
+They do not establish an exclusive correct pronunciation. See the
+[adverbial and nominal readings of 昨日](https://www.ytv.co.jp/michiura_time/contents/202011/21wumtp2hhbuvk95.html)
+and [variants of 映画](https://www.ytv.co.jp/announce/kotoba/back/1401-1500/1416.html).

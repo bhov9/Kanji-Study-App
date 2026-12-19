@@ -433,7 +433,12 @@ dialog::backdrop { background: #292219a0; }
 .voice-options { display: grid; grid-template-columns: 1.3fr .9fr 1.1fr; gap: 6px; margin: 0 0 10px; }
 .voice-options label { text-align: left; font-size: .8rem; color: var(--muted); min-width: 0; }
 .voice-options select { display: block; width: 100%; margin-top: 3px; padding: 6px 2px; min-height: 40px; font-size: 16px; border-radius: 6px; border: 1px solid var(--line); color: var(--indigo); background: #fffaf1; }
-.pitch-plot { border-radius: 10px; background: #fffaf1; overflow: hidden; }
+.pitch-plot { border-radius: 10px; background: #fffaf1; overflow: hidden; margin-top: .7rem; }
+.pitch-title { font-size: .92rem; font-weight: 650; color: var(--indigo); padding-top: .45rem; }
+.pitch-title span { font-weight: 400; font-size: .82rem; color: var(--muted); }
+.pitch-plot .pitch-key { margin: .25rem 0 0; font-size: .8rem; }
+#pronunciation canvas.standard { height: 98px; }
+.standard + .pitch-title { border-top: 1px solid #ddd2bd; }
 .pitch-phrases { display: grid; grid-template-columns: 3fr 4fr 4fr; padding: 0 2% 0 10%; }
 .pitch-phrases button { border: 0; background: transparent; padding: 0; font: 600 clamp(16px,4.5vw,22px) var(--mincho); }
 .pitch-phrases button:active { background: #f8e4c7; }
@@ -457,4 +462,11 @@ dialog::backdrop { background: #292219a0; }
   .voice-actions { scroll-margin-top: 6px; }
   #pronunciation canvas { height: clamp(210px,52vh,420px); }
   .voice-options, .voice-actions { max-width: 38rem; margin-inline: auto; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #pronunciation canvas:not(.standard) { height: clamp(124px, calc(100dvh - 225px), 235px); }
+  #pronunciation canvas.standard { scroll-margin-top: 26px; }
+  .pitch-plot .pitch-title { padding-top: 2px; }
+  .pitch-plot .pitch-key { margin: 0; }
+  .pitch-phrases button { min-height: 34px; }
 }
