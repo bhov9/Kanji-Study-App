@@ -292,36 +292,39 @@ export function parseProgress(raw) {
 // Build once per Forecast visit. Each column reuses the same cumulative workloads.
 export function progressForecast(progress, now = Date.now()) {
   const levels = streakLevels;
-  const week = now - 7 * day;
-  const month = now - 30 * day;
+  const days = 30;
+  const start = new Date(startOfDay(now));
+  const month = start.setDate(start.getDate() - days + 1);
+  // Count each kanji once per local day, even if it advances on multiple days.
+  const dailyKey = (character, at) => character + startOfDay(at);
   const advanced = new Set();
   const learned = new Set();
   const streaks = new Map();
-  let attempts = 0, correct = 0, introductions = 0, first = now;
+  let attempts = 0, correct = 0, introductions = 0;
   for (const review of progress.reviews) {
     const { character, at, outcome } = review;
     if (review.practice || at > now || !curriculumGrades.has(character)) continue;
     if (outcome === 'memorized') {
-      if (at >= week && progress.characters[character]?.memorized) learned.add(character);
+      if (at >= month) learned.add(dailyKey(character, at));
       continue;
     }
     const streak = streaks.get(character) ?? 0;
     streaks.set(character, outcome === 'correct' ? streak + 1 : 0);
-    if (at >= week && outcome === 'correct' && streak < levels) advanced.add(character);
-    first = Math.min(first, at);
     if (at >= month) {
+      if (outcome === 'correct' && streak < levels) advanced.add(dailyKey(character, at));
       attempts++;
       if (outcome === 'correct') correct++;
     }
   }
   for (const [character, state] of Object.entries(progress.characters)) {
     if (!curriculumGrades.has(character)) continue;
-    if (state.memorized && state.memorizedAt >= week && state.memorizedAt <= now) learned.add(character);
+    if (state.memorized && state.memorizedAt >= month && state.memorizedAt <= now) {
+      learned.add(dailyKey(character, state.memorizedAt));
+    }
     if (state.introducedAt != null && state.introducedAt >= month && state.introducedAt <= now) introductions++;
   }
-  for (const character of learned) advanced.delete(character);
+  for (const key of learned) advanced.delete(key);
 
-  const days = Math.min(30, Math.max(1, Math.ceil((now - first) / day)));
   const pace = attempts / days;
   // A small perfect-history prior prevents a single initial miss dominating estimates.
   const accuracy = (correct + levels) / (attempts + levels);
@@ -352,23 +355,25 @@ export function progressForecast(progress, now = Date.now()) {
     const cumulative = work.map(value => (sum += value));
     // Retry work affects capacity without assuming every advanced card resets.
     const delays = waits.map(wait => Math.min(wait, longestWait));
-    // Each stage must leave time for all later intervals. Assume reviews can
-    // overlap across kanji and the first day's capacity is available today.
-    function finish(rate, current = false) {
+    // Capture this grade's cumulative limits before processing later grades.
+    // Both directions use the same review budget and observed share of new kanji.
+    const minimumDays = earliest;
+    if (introductions && fresh) {
+      cumulative[0] = Math.max(cumulative[0], fresh * attempts / introductions);
+    }
+    function finish(rate) {
       if (!sum) return 0;
       if (!rate) return null;
-      const introductionLimit = current && introductions && fresh
-        ? fresh * days / introductions - 1 + waits[0] : 0;
-      return Math.ceil(Math.max(earliest, introductionLimit, ...cumulative.map((count, i) =>
+      return Math.ceil(Math.max(minimumDays, ...cumulative.map((count, i) =>
         count ? count / rate - 1 + delays[i] : 0)));
     }
     function required(duration) {
       if (!sum) return 0;
-      if (duration < earliest) return null;
+      if (duration < minimumDays) return null;
       return Math.ceil(Math.max(...cumulative.map((count, i) =>
         count / Math.max(1, duration + 1 - delays[i]))));
     }
     return { label: grade === 7 ? 'Secondary' : label, complete, finish, required };
   });
-  return { advanced: advanced.size, learned: learned.size, pace, grades, now };
+  return { advanced: advanced.size / days, learned: learned.size / days, pace, grades, now };
 }

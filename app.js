@@ -563,7 +563,7 @@ function renderComparison() {
   const rows = forecast.grades.map(grade => {
     const row = node('tr', '');
     row.append(node('th', grade.label));
-    for (const days of [grade.finish(forecast.pace, true), grade.finish(rate)]) {
+    for (const days of [grade.finish(forecast.pace), grade.finish(rate)]) {
       const cell = node('td', grade.complete ? '✓' : timeLeft(days));
       if (grade.complete) cell.setAttribute('aria-label', 'Complete');
       row.append(cell);
@@ -578,7 +578,7 @@ function renderComparison() {
     date.setDate(date.getDate() + days);
     return forecastMonth.format(date);
   }
-  byId('current-finish').textContent = finishDate(last.finish(forecast.pace, true));
+  byId('current-finish').textContent = finishDate(last.finish(forecast.pace));
   byId('rate-finish').textContent = rate ? finishDate(last.finish(rate)) : '—';
 }
 
@@ -597,8 +597,10 @@ function renderGoal() {
 
 function renderForecast() {
   forecast = progressForecast(progress);
-  byId('weekly-total').textContent = (forecast.advanced + forecast.learned) + ' advanced';
-  byId('weekly-split').textContent = forecast.advanced + ' leveled up · ' + forecast.learned + ' memorized';
+  const { advanced, learned, pace } = forecast;
+  byId('daily-total').textContent = (advanced + learned).toFixed(1) + ' advanced/day';
+  byId('daily-split').textContent = advanced.toFixed(1) + ' leveled up · ' + learned.toFixed(1) + ' memorized';
+  byId('daily-pace').textContent = pace.toFixed(1) + ' reviews/day';
   renderComparison();
   renderGoal();
 }

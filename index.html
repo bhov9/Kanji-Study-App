@@ -377,9 +377,10 @@ layout: none
       <button class="quiet return-menu progress-return" type="button">Return to Menu</button>
     </div>
     <div id="forecast-panel" role="tabpanel" aria-labelledby="forecast-tab" hidden>
-      <div class="forecast-muted">Last 7 days</div>
-      <strong id="weekly-total"></strong>
-      <div id="weekly-split"></div>
+      <div class="forecast-muted">Daily average · Last 30 days</div>
+      <strong id="daily-total"></strong>
+      <div id="daily-split"></div>
+      <div id="daily-pace" class="forecast-muted"></div>
       <h3>What if?</h3>
       <label>Reviews/day <input id="forecast-rate" type="number" inputmode="numeric" min="1" step="1" required value="50"></label>
       <div id="rate-options">
