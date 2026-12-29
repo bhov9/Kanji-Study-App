@@ -295,43 +295,35 @@ export function progressForecast(progress, now = Date.now()) {
   const days = 30;
   const start = new Date(startOfDay(now));
   const month = start.setDate(start.getDate() - days + 1);
-  // Count each kanji once per local day, even if it advances on multiple days.
-  const dailyKey = (character, at) => character + startOfDay(at);
-  const advanced = new Set();
+  // Replay earlier grades to know how many levels a reset actually costs.
+  // Marking memorized removes remaining work without inventing level gains.
+  const schedules = new Map();
   const learned = new Set();
-  const streaks = new Map();
-  let attempts = 0, correct = 0, introductions = 0;
-  for (const review of progress.reviews) {
-    const { character, at, outcome } = review;
-    if (review.practice || at > now || !curriculumGrades.has(character)) continue;
+  let gained = 0, lost = 0;
+  for (const { character, at, outcome, practice } of progress.reviews) {
+    if (practice || at > now || !curriculumGrades.has(character)) continue;
     if (outcome === 'memorized') {
-      if (at >= month) learned.add(dailyKey(character, at));
+      if (at >= month) learned.add(character);
       continue;
     }
-    const streak = streaks.get(character) ?? 0;
-    streaks.set(character, outcome === 'correct' ? streak + 1 : 0);
-    if (at >= month) {
-      if (outcome === 'correct' && streak < levels) advanced.add(dailyKey(character, at));
-      attempts++;
-      if (outcome === 'correct') correct++;
-    }
+    const previous = schedules.get(character);
+    const next = gradeSchedule(previous, outcome, at);
+    schedules.set(character, next);
+    if (at < month) continue;
+    const change = next.correctStreak - (previous?.correctStreak ?? 0);
+    if (change > 0) gained += change;
+    else lost -= change;
   }
   for (const [character, state] of Object.entries(progress.characters)) {
-    if (!curriculumGrades.has(character)) continue;
-    if (state.memorized && state.memorizedAt >= month && state.memorizedAt <= now) {
-      learned.add(dailyKey(character, state.memorizedAt));
-    }
-    if (state.introducedAt != null && state.introducedAt >= month && state.introducedAt <= now) introductions++;
+    if (state.memorized && state.memorizedAt >= month && state.memorizedAt <= now &&
+        curriculumGrades.has(character)) learned.add(character);
   }
-  for (const key of learned) advanced.delete(key);
 
-  const pace = attempts / days;
-  // A small perfect-history prior prevents a single initial miss dominating estimates.
-  const accuracy = (correct + levels) / (attempts + levels);
+  const pace = (gained - lost) / days;
   const waits = correctIntervals.map((_, i) =>
     correctIntervals.slice(i, levels - 1).reduce((sum, interval) => sum + interval, 0));
   const work = Array(levels).fill(0);
-  let earliest = 0, fresh = 0, longestWait = 0;
+  let earliest = 0;
   const grades = groups.map(({ grade, label, characters }) => {
     let complete = true;
     for (const character of characters) {
@@ -340,40 +332,27 @@ export function progressForecast(progress, now = Date.now()) {
       complete = false;
       const start = state?.correctStreak ?? 0;
       if (start === levels) continue; // Ready to mark immediately.
-      if (!state) fresh++;
       const due = Math.max(0, ((state?.due ?? now) - now) / day);
-      longestWait = Math.max(longestWait, waits[start]);
       earliest = Math.max(earliest, due + waits[start]);
-      // Expected attempts at stage i before six consecutive successes. Earlier
-      // stages recur only if a miss resets the existing streak.
-      for (let i = 0; i < levels; i++) {
-        const reach = i < start ? 1 - accuracy ** (levels - start) : 1;
-        work[i] += reach / accuracy ** (levels - i);
-      }
+      // Each remaining level costs one net advancement. Resets already affect pace.
+      for (let i = start; i < levels; i++) work[i]++;
     }
     let sum = 0;
     const cumulative = work.map(value => (sum += value));
-    // Retry work affects capacity without assuming every advanced card resets.
-    const delays = waits.map(wait => Math.min(wait, longestWait));
-    // Capture this grade's cumulative limits before processing later grades.
-    // Both directions use the same review budget and observed share of new kanji.
     const minimumDays = earliest;
-    if (introductions && fresh) {
-      cumulative[0] = Math.max(cumulative[0], fresh * attempts / introductions);
-    }
     function finish(rate) {
       if (!sum) return 0;
-      if (!rate) return null;
+      if (!(rate > 0)) return null;
       return Math.ceil(Math.max(minimumDays, ...cumulative.map((count, i) =>
-        count ? count / rate - 1 + delays[i] : 0)));
+        count ? count / rate - 1 + waits[i] : 0)));
     }
     function required(duration) {
       if (!sum) return 0;
       if (duration < minimumDays) return null;
       return Math.ceil(Math.max(...cumulative.map((count, i) =>
-        count / Math.max(1, duration + 1 - delays[i]))));
+        count / Math.max(1, duration + 1 - waits[i]))));
     }
     return { label: grade === 7 ? 'Secondary' : label, complete, finish, required };
   });
-  return { advanced: advanced.size / days, learned: learned.size / days, pace, grades, now };
+  return { gained: gained / days, lost: lost / days, learned: learned.size / days, pace, grades, now };
 }

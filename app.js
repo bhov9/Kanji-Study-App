@@ -541,7 +541,7 @@ for (const tab of progressTabs) {
 
 function forecastInput(id) {
   const input = byId(id);
-  return input.validity.valid && Number.isSafeInteger(input.valueAsNumber) ? input.valueAsNumber : null;
+  return input.validity.valid && Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : null;
 }
 
 function timeLeft(days) {
@@ -597,10 +597,11 @@ function renderGoal() {
 
 function renderForecast() {
   forecast = progressForecast(progress);
-  const { advanced, learned, pace } = forecast;
-  byId('daily-total').textContent = (advanced + learned).toFixed(1) + ' advanced/day';
-  byId('daily-split').textContent = advanced.toFixed(1) + ' leveled up · ' + learned.toFixed(1) + ' memorized';
-  byId('daily-pace').textContent = pace.toFixed(1) + ' reviews/day';
+  const { gained, lost, learned, pace } = forecast;
+  const average = value => Number(value.toFixed(2)).toString();
+  byId('daily-total').textContent = average(pace) + ' net levels/day';
+  byId('daily-split').textContent = average(gained) + ' gained · ' + average(lost) + ' lost';
+  byId('daily-pace').textContent = average(learned) + ' memorized/day';
   renderComparison();
   renderGoal();
 }

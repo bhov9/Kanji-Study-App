@@ -382,7 +382,7 @@ layout: none
       <div id="daily-split"></div>
       <div id="daily-pace" class="forecast-muted"></div>
       <h3>What if?</h3>
-      <label>Reviews/day <input id="forecast-rate" type="number" inputmode="numeric" min="1" step="1" required value="50"></label>
+      <label>Net levels/day <input id="forecast-rate" type="number" inputmode="decimal" min="0.01" step="0.01" required value="50"></label>
       <div id="rate-options">
         <button>25</button><button>50</button><button>75</button><button>100</button><button>150</button>
       </div>
@@ -394,7 +394,7 @@ layout: none
       <h3>Goal</h3>
       <label>Months <input id="goal-months" type="number" inputmode="numeric" min="1" step="1" required value="12"></label>
       <div aria-live="polite">
-        <div class="goal-line">Reviews/day <strong id="goal-rate"></strong></div>
+        <div class="goal-line">Net levels/day <strong id="goal-rate"></strong></div>
         <div class="goal-line">Finish <strong id="goal-finish"></strong></div>
       </div>
     </div>
