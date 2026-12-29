@@ -497,23 +497,103 @@ byId('open-progress').addEventListener('click', () => {
   byId('progress').showModal();
 });
 
-byId('export').addEventListener('click', () => {
-  let backup;
-  try {
-    backup = { ...progress, feedback: readFeedback() };
-  } catch {
-    message('backup-status', 'Saved feedback could not be read. No backup was exported.');
-    return;
-  }
-  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+function kanjiFile() {
+  if (!storageReadable) throw new Error('Progress unavailable');
+  const backup = { ...progress, feedback: readFeedback() };
+  return new File([JSON.stringify(backup, null, 2)],
+    `kanji-practice-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
+}
+
+function downloadBackup(file) {
+  const url = URL.createObjectURL(file);
   const link = node('a', '');
   link.href = url;
-  link.download = `kanji-practice-${new Date().toISOString().slice(0, 10)}.json`;
+  link.download = file.name;
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
-});
+}
+
+byId('export').onclick = () => {
+  try { downloadBackup(kanjiFile()); }
+  catch { message('backup-status', 'Could not read progress or feedback. No backup was exported.'); }
+};
+
+const email = byId('backup-email');
+const remember = byId('remember-email');
+const emailKey = storageKey + ':backup-email';
+const emailStatus = text => message('email-status', text);
+try {
+  email.value = localStorage.getItem(emailKey) || '';
+  remember.checked = Boolean(email.value);
+} catch { remember.disabled = true; }
+
+function saveEmail() {
+  try {
+    if (remember.checked && email.value && email.validity.valid) localStorage.setItem(emailKey, email.value);
+    else localStorage.removeItem(emailKey);
+    emailStatus('');
+  } catch { emailStatus('Could not update the address in browser storage.'); }
+}
+remember.onchange = saveEmail;
+email.oninput = saveEmail;
+
+function validRecipient() {
+  if (!email.value) {
+    emailStatus('Enter a recipient email address first.');
+    email.focus();
+    return false;
+  }
+  return email.reportValidity();
+}
+byId('copy-email').onclick = async () => {
+  if (!validRecipient()) return;
+  try {
+    await navigator.clipboard.writeText(email.value);
+    emailStatus('Address copied. Paste it into the To field in your mail app.');
+  } catch {
+    email.select();
+    emailStatus('Copy the selected address manually.');
+  }
+};
+byId('email-draft').onclick = () => {
+  if (!validRecipient()) return;
+  location.href = 'mailto:' + encodeURIComponent(email.value).replace('%40', '@') + '?subject=Kanji%20Practice%20backup';
+};
+
+function manualEmail() {
+  byId('manual-email').open = true;
+  emailStatus('File sharing unavailable. Download and attach the files below.');
+}
+if (!navigator.share || !navigator.canShare) manualEmail();
+byId('share-backup').onclick = async () => {
+  if (!email.reportValidity()) return;
+  let files;
+  try {
+    files = [kanjiFile(), await openVocabulary.vocabularyFile()];
+  } catch {
+    emailStatus('Could not prepare both backups. Try downloading them separately below.');
+    byId('manual-email').open = true;
+    return;
+  }
+  try {
+    if (!navigator.share || !navigator.canShare?.({ files })) return manualEmail();
+    await navigator.share({ files });
+    emailStatus('Check your mail app to confirm both files were sent.');
+  } catch (error) {
+    if (error.name === 'AbortError') emailStatus('Sharing canceled.');
+    else manualEmail();
+  }
+};
+byId('download-kanji').onclick = () => {
+  try { downloadBackup(kanjiFile()); }
+  catch { emailStatus('Could not export Kanji progress and feedback.'); }
+};
+byId('download-vocab').onclick = async () => {
+  try { downloadBackup(await openVocabulary.vocabularyFile()); }
+  catch { emailStatus('Could not export Vocabulary progress.'); }
+};
 
 byId('import').addEventListener('click', () => byId('backup-file').click());
 byId('backup-file').addEventListener('change', async event => {

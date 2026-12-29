@@ -142,15 +142,17 @@ export function setupVocabulary(openKanji) {
     byId('vocab-browse').hidden = false;
     byId('vocab-session').hidden = true;
   }
+  async function vocabularyFile() {
+    const {store} = await course();
+    const data = store.read();
+    const backup = { type: 'kanji-practice.vocabulary', version: 2, known: store.known(data), ranked: data };
+    return new File([JSON.stringify(backup)], 'vocabulary-known.json', { type: 'application/json' });
+  }
+
   byId('vocab-export').onclick = async () => {
-    let backup;
-    try {
-      const {store} = await course();
-      const data = store.read();
-      backup = { type: 'kanji-practice.vocabulary', version: 2, known: store.known(data), ranked: data };
-    } catch { failure(); return; }
-    const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
+    let file;
+    try { file = await vocabularyFile(); } catch { failure(); return; }
+    const url = URL.createObjectURL(file);
     const a = element('a', '');
     a.href = url;
     a.download = 'vocabulary-known.json';
@@ -173,5 +175,5 @@ export function setupVocabulary(openKanji) {
     browse();
   };
   byId('vocab-end').onclick = browse;
-  return { browse, studyKanji };
+  return { browse, studyKanji, vocabularyFile };
 }

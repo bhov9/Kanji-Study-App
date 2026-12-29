@@ -61,6 +61,29 @@ layout: none
         <button type="button" class="quiet" id="most-frequent">Set All to Most Frequent Terms</button>
         <p id="writing-mode-status" role="status" hidden></p>
       </div>
+      <div class="card" style="margin-top:1rem">
+        <h3>Email backup</h3>
+        <p>Share two files covering Kanji progress, writing settings, feedback and Vocabulary progress. Choose your mail app, check the recipient and send.</p>
+        <label for="backup-email">Email address (optional)</label>
+        <input id="backup-email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false"
+          style="display:block;width:100%;box-sizing:border-box;padding:.75rem;font-size:16px;margin:.5rem 0">
+        <label><input id="remember-email" type="checkbox"> Remember in this browser only</label>
+        <p>Uncheck to forget. Your address stays out of both files. Use Copy address to paste it into the To field.</p>
+        <div class="backup">
+          <button type="button" id="copy-email">Copy address</button>
+          <button type="button" class="primary" id="share-backup">Share backup</button>
+        </div>
+        <p id="email-status" role="status" hidden></p>
+        <details id="manual-email">
+          <summary>Attach files manually</summary>
+          <p>Download both files, then open a draft addressed to the email above. Attach both downloads before sending.</p>
+          <div class="backup">
+            <button type="button" id="download-kanji">Download Kanji</button>
+            <button type="button" id="download-vocab">Download Vocabulary</button>
+            <button type="button" id="email-draft">Open email draft</button>
+          </div>
+        </details>
+      </div>
     </section>
     <section id="kids-view" aria-labelledby="kids-title" hidden>
       <div class="view-bar"><button class="quiet return-menu">Main menu</button></div>
