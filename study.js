@@ -298,7 +298,10 @@ export function advancementStats(progress, since, now) {
     if (at >= since && at <= now) reviewed++;
     if (practice || at > now || !curriculumGrades.has(character)) continue;
     if (outcome === 'memorized') {
-      if (at >= since && progress.characters[character]?.memorized) learned.add(character);
+      // Only a quiz mark earns the remaining levels. An editor mark has
+      // its own timestamp and must not revive an earlier, undone quiz mark.
+      const state = progress.characters[character];
+      if (at >= since && state?.memorized && state.memorizedAt == null) learned.add(character);
       continue;
     }
     const previous = schedules.get(character);
@@ -309,12 +312,7 @@ export function advancementStats(progress, since, now) {
     if (change > 0) gained += change;
     else lost -= change;
   }
-  for (const [character, state] of Object.entries(progress.characters)) {
-    if (state.memorized && state.memorizedAt >= since && state.memorizedAt <= now &&
-        curriculumGrades.has(character)) learned.add(character);
-  }
 
-  // Quiz and editor marks share one credit per currently memorized kanji.
   // The saved streak is paused at the level reached before memorization.
   for (const character of learned) {
     gained += streakLevels - progress.characters[character].correctStreak;
