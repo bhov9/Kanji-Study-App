@@ -296,14 +296,13 @@ export function progressForecast(progress, now = Date.now()) {
   const start = new Date(startOfDay(now));
   const month = start.setDate(start.getDate() - days + 1);
   // Replay earlier grades to know how many levels a reset actually costs.
-  // Marking memorized removes remaining work without inventing level gains.
   const schedules = new Map();
   const learned = new Set();
   let gained = 0, lost = 0;
   for (const { character, at, outcome, practice } of progress.reviews) {
     if (practice || at > now || !curriculumGrades.has(character)) continue;
     if (outcome === 'memorized') {
-      if (at >= month) learned.add(character);
+      if (at >= month && progress.characters[character]?.memorized) learned.add(character);
       continue;
     }
     const previous = schedules.get(character);
@@ -317,6 +316,12 @@ export function progressForecast(progress, now = Date.now()) {
   for (const [character, state] of Object.entries(progress.characters)) {
     if (state.memorized && state.memorizedAt >= month && state.memorizedAt <= now &&
         curriculumGrades.has(character)) learned.add(character);
+  }
+
+  // Quiz and editor marks share one credit per currently memorized kanji.
+  // The saved streak is paused at the level reached before memorization.
+  for (const character of learned) {
+    gained += levels - progress.characters[character].correctStreak;
   }
 
   const pace = (gained - lost) / days;
