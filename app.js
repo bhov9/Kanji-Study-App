@@ -476,7 +476,7 @@ function renderGradeProgress() {
   const order = [7, 6, 5, 4, 3, 2, 1, 0];
   const legend = node('div', '', 'grade-key');
   for (const level of order) {
-    const item = node('span', labels[level]);
+    const item = node('span', labels[level].replace('Level ', ''));
     item.prepend(node('i', '', 'stage-' + level));
     legend.append(item);
   }
@@ -502,10 +502,7 @@ function renderGradeProgress() {
       bar.append(segment);
     }
     meter.append(bar, node('span', memorizedPercent.format(memorized / total)));
-    const details = node('details', '');
-    details.append(node('summary', `${memorized.toLocaleString()} / ${total.toLocaleString()} kanji memorized`),
-      node('p', breakdown));
-    row.append(node('h4', name), meter, details);
+    row.append(node('h4', name), meter, node('p', `${memorized.toLocaleString()} / ${total.toLocaleString()} kanji memorized`));
     return row;
   }));
 }
