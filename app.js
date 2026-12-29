@@ -18,7 +18,7 @@ import { appendDictionaryReadings } from './dictionary-readings.js';
 import { setupProgressEditor } from './progress-editor.js';
 import {
   applyMemorization, chooseWord, freshProgress, isDue, lastGradeLabel, markMemorized, minimumIncorrectSeparation,
-  parseProgress, reactivate, startOfDay, submitWord, unlockedGrade, skipWord,
+  parseProgress, progressForecast, streakLevels, reactivate, startOfDay, submitWord, unlockedGrade, skipWord,
 } from './study.js';
 
 const byId = id => document.getElementById(id);
@@ -112,7 +112,10 @@ function updateStats() {
   byId('memorized').textContent = memorized;
   byId('today').textContent = progress.reviews.filter(review => review.at >= startOfToday && review.at <= now).length;
   byId('coverage').textContent = `${introduced} of ${curriculumGrades.size.toLocaleString()} kanji introduced.`;
-  if (byId('progress').open) renderGradeProgress();
+  if (byId('progress').open) {
+    renderGradeProgress();
+    if (!byId('forecast-panel').hidden) renderForecast();
+  }
 }
 
 const practiceAreas = new Map();
@@ -472,12 +475,14 @@ byId('next').addEventListener('click', async () => {
 });
 
 function renderGradeProgress() {
-  const labels = ['No streak', 'Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5', 'Level 6', 'Memorized'];
-  const order = [7, 6, 5, 4, 3, 2, 1, 0];
+  const labels = ['No streak', ...Array.from({ length: streakLevels }, (_, i) => 'Level ' + (i + 1)), 'Memorized'];
+  const mastered = labels.length - 1;
+  const order = [...labels.keys()].reverse();
+  const stageClass = level => level === mastered ? 'stage-memorized' : 'stage-' + level;
   const legend = node('div', '', 'grade-key');
   for (const level of order) {
     const item = node('span', labels[level].replace('Level ', ''));
-    item.prepend(node('i', '', 'stage-' + level));
+    item.prepend(node('i', '', stageClass(level)));
     legend.append(item);
   }
   byId('grade-progress').replaceChildren(legend, ...groups.map(({ grade, label, characters }) => {
@@ -485,9 +490,9 @@ function renderGradeProgress() {
     const counts = Array(labels.length).fill(0);
     for (const character of characters) {
       const state = progress.characters[character];
-      counts[state?.memorized ? 7 : (state?.correctStreak ?? 0)]++;
+      counts[state?.memorized ? mastered : (state?.correctStreak ?? 0)]++;
     }
-    const memorized = counts[7];
+    const memorized = counts[mastered];
     const name = grade === 7 ? 'Secondary School / Remaining Jōyō' : label;
     const row = node('div', '', 'grade-progress-row');
     const meter = node('div', '', 'grade-progress-meter');
@@ -497,7 +502,7 @@ function renderGradeProgress() {
     bar.setAttribute('aria-label', name + ' — ' + breakdown);
     for (const level of order) {
       if (!counts[level]) continue;
-      const segment = node('div', '', 'stage-' + level);
+      const segment = node('div', '', stageClass(level));
       segment.style.flex = counts[level] + ' 1 0%';
       bar.append(segment);
     }
@@ -507,7 +512,109 @@ function renderGradeProgress() {
   }));
 }
 
+// Progress dialog — scenario inputs never write to saved progress.
+const forecastMonth = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' });
+const progressTabs = [...document.querySelectorAll('.progress-tabs button')];
+let forecast;
+
+function selectProgressTab(selected) {
+  for (const tab of progressTabs) {
+    const active = tab === selected;
+    tab.tabIndex = active ? 0 : -1;
+    tab.setAttribute('aria-selected', String(active));
+    byId(tab.getAttribute('aria-controls')).hidden = !active;
+  }
+  byId('progress').scrollTop = 0;
+  if (selected === byId('forecast-tab')) renderForecast();
+}
+
+for (const tab of progressTabs) {
+  tab.onclick = () => selectProgressTab(tab);
+  tab.onkeydown = event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - progressTabs.indexOf(tab);
+    progressTabs[index].focus();
+    selectProgressTab(progressTabs[index]);
+  };
+}
+
+function forecastInput(id) {
+  const input = byId(id);
+  return input.validity.valid && Number.isSafeInteger(input.valueAsNumber) ? input.valueAsNumber : null;
+}
+
+function timeLeft(days) {
+  if (days === null) return '—';
+  if (!days) return 'Ready';
+  if (days > 36500) return '100+ years';
+  const [unit, length] = days < 14 ? ['day', 1] : days < 60 ? ['week', 7] :
+    days < 730 ? ['month', 30.44] : ['year', 365.25];
+  const amount = length > 365 ? Math.round(days / length * 10) / 10 : Math.round(days / length);
+  return amount + ' ' + unit + (amount === 1 ? '' : 's');
+}
+
+function renderComparison() {
+  const rate = forecastInput('forecast-rate');
+  for (const button of byId('rate-options').children) {
+    button.setAttribute('aria-pressed', String(rate === Number(button.textContent)));
+  }
+  byId('rate-heading').textContent = rate ? rate + '/day' : '—';
+  const rows = forecast.grades.map(grade => {
+    const row = node('tr', '');
+    row.append(node('th', grade.label));
+    for (const days of [grade.finish(forecast.pace, true), grade.finish(rate)]) {
+      const cell = node('td', grade.complete ? '✓' : timeLeft(days));
+      if (grade.complete) cell.setAttribute('aria-label', 'Complete');
+      row.append(cell);
+    }
+    return row;
+  });
+  byId('forecast-rows').replaceChildren(...rows);
+  const last = forecast.grades.at(-1);
+  function finishDate(days) {
+    if (days === null || days > 36500) return timeLeft(days);
+    const date = new Date(forecast.now);
+    date.setDate(date.getDate() + days);
+    return forecastMonth.format(date);
+  }
+  byId('current-finish').textContent = finishDate(last.finish(forecast.pace, true));
+  byId('rate-finish').textContent = rate ? finishDate(last.finish(rate)) : '—';
+}
+
+function renderGoal() {
+  const months = forecastInput('goal-months');
+  const date = new Date(forecast.now);
+  const originalDay = date.getDate();
+  date.setMonth(date.getMonth() + months + 1, 0);
+  date.setDate(Math.min(originalDay, date.getDate()));
+  const valid = months && Number.isFinite(date.getTime());
+  const days = Math.round((date - forecast.now) / 86400000);
+  const required = valid ? forecast.grades.at(-1).required(days) : null;
+  byId('goal-rate').textContent = valid ? (required ?? 'Too soon') : '—';
+  byId('goal-finish').textContent = required === null ? '—' : forecastMonth.format(date);
+}
+
+function renderForecast() {
+  forecast = progressForecast(progress);
+  byId('weekly-total').textContent = (forecast.advanced + forecast.learned) + ' advanced';
+  byId('weekly-split').textContent = forecast.advanced + ' leveled up · ' + forecast.learned + ' memorized';
+  renderComparison();
+  renderGoal();
+}
+
+byId('forecast-rate').oninput = renderComparison;
+byId('goal-months').oninput = renderGoal;
+for (const button of byId('rate-options').children) {
+  button.onclick = () => {
+    byId('forecast-rate').value = button.textContent;
+    renderComparison();
+  };
+}
+
 byId('open-progress').addEventListener('click', () => {
+  selectProgressTab(byId('grades-tab'));
+  byId('forecast-tab').disabled = !storageReadable;
   updateStats();
   renderGradeProgress();
   byId('export').disabled = !storageReadable;

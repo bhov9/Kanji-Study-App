@@ -3,6 +3,7 @@ const hour = 60 * 60_000;
 const day = 24 * hour;
 const outcomes = ['correct', 'incorrect', 'memorized'];
 const correctIntervals = [1, 3, 7, 14, 28, 28];
+export const streakLevels = correctIntervals.length;
 const maxDate = 8.64e15;
 
 export const minimumIncorrectSeparation = 10;
@@ -184,11 +185,11 @@ export function applyMemorization(progress, changes, now = Date.now()) {
     if (Boolean(previous?.memorized) === memorized) continue;
     if (memorized) {
       const state = previous ?? { correctStreak: 0, lastGrade: null, introducedAt: null, browserOnly: true };
-      characters[character] = { ...state, due: null, pausedDue: state.due ?? null, memorized: true };
+      characters[character] = { ...state, memorizedAt: now, due: null, pausedDue: state.due ?? null, memorized: true };
     } else if (previous.browserOnly) {
       delete characters[character];
     } else {
-      const { pausedDue, ...state } = previous;
+      const { pausedDue, memorizedAt, ...state } = previous;
       characters[character] = { ...state, due: pausedDue ?? (state.lastGrade === 'incorrect' ? null : now), memorized: false };
     }
   }
@@ -236,6 +237,7 @@ function migrateLegacy(data) {
     const due = schedule ? schedule.due : state.due;
     return [character, {
       memorized: state.memorized,
+      ...(state.memorized && isDate(state.memorizedAt) ? { memorizedAt: state.memorizedAt } : {}),
       correctStreak: schedule?.correctStreak ?? 0,
       lastGrade: schedule?.lastGrade ?? null,
       introducedAt: data.version === 1 ? introduced.get(character) ?? null : state.introducedAt,
@@ -285,4 +287,88 @@ export function parseProgress(raw) {
     throw new Error('Unrecognized progress data');
   }
   return data.version === 4 ? data : migrateLegacy(data);
+}
+
+// Build once per Forecast visit. Each column reuses the same cumulative workloads.
+export function progressForecast(progress, now = Date.now()) {
+  const levels = streakLevels;
+  const week = now - 7 * day;
+  const month = now - 30 * day;
+  const advanced = new Set();
+  const learned = new Set();
+  const streaks = new Map();
+  let attempts = 0, correct = 0, introductions = 0, first = now;
+  for (const review of progress.reviews) {
+    const { character, at, outcome } = review;
+    if (review.practice || at > now || !curriculumGrades.has(character)) continue;
+    if (outcome === 'memorized') {
+      if (at >= week && progress.characters[character]?.memorized) learned.add(character);
+      continue;
+    }
+    const streak = streaks.get(character) ?? 0;
+    streaks.set(character, outcome === 'correct' ? streak + 1 : 0);
+    if (at >= week && outcome === 'correct' && streak < levels) advanced.add(character);
+    first = Math.min(first, at);
+    if (at >= month) {
+      attempts++;
+      if (outcome === 'correct') correct++;
+    }
+  }
+  for (const [character, state] of Object.entries(progress.characters)) {
+    if (!curriculumGrades.has(character)) continue;
+    if (state.memorized && state.memorizedAt >= week && state.memorizedAt <= now) learned.add(character);
+    if (state.introducedAt != null && state.introducedAt >= month && state.introducedAt <= now) introductions++;
+  }
+  for (const character of learned) advanced.delete(character);
+
+  const days = Math.min(30, Math.max(1, Math.ceil((now - first) / day)));
+  const pace = attempts / days;
+  // A small perfect-history prior prevents a single initial miss dominating estimates.
+  const accuracy = (correct + levels) / (attempts + levels);
+  const waits = correctIntervals.map((_, i) =>
+    correctIntervals.slice(i, levels - 1).reduce((sum, interval) => sum + interval, 0));
+  const work = Array(levels).fill(0);
+  let earliest = 0, fresh = 0, longestWait = 0;
+  const grades = groups.map(({ grade, label, characters }) => {
+    let complete = true;
+    for (const character of characters) {
+      const state = progress.characters[character];
+      if (state?.memorized) continue;
+      complete = false;
+      const start = state?.correctStreak ?? 0;
+      if (start === levels) continue; // Ready to mark immediately.
+      if (!state) fresh++;
+      const due = Math.max(0, ((state?.due ?? now) - now) / day);
+      longestWait = Math.max(longestWait, waits[start]);
+      earliest = Math.max(earliest, due + waits[start]);
+      // Expected attempts at stage i before six consecutive successes. Earlier
+      // stages recur only if a miss resets the existing streak.
+      for (let i = 0; i < levels; i++) {
+        const reach = i < start ? 1 - accuracy ** (levels - start) : 1;
+        work[i] += reach / accuracy ** (levels - i);
+      }
+    }
+    let sum = 0;
+    const cumulative = work.map(value => (sum += value));
+    // Retry work affects capacity without assuming every advanced card resets.
+    const delays = waits.map(wait => Math.min(wait, longestWait));
+    // Each stage must leave time for all later intervals. Assume reviews can
+    // overlap across kanji and the first day's capacity is available today.
+    function finish(rate, current = false) {
+      if (!sum) return 0;
+      if (!rate) return null;
+      const introductionLimit = current && introductions && fresh
+        ? fresh * days / introductions - 1 + waits[0] : 0;
+      return Math.ceil(Math.max(earliest, introductionLimit, ...cumulative.map((count, i) =>
+        count ? count / rate - 1 + delays[i] : 0)));
+    }
+    function required(duration) {
+      if (!sum) return 0;
+      if (duration < earliest) return null;
+      return Math.ceil(Math.max(...cumulative.map((count, i) =>
+        count / Math.max(1, duration + 1 - delays[i]))));
+    }
+    return { label: grade === 7 ? 'Secondary' : label, complete, finish, required };
+  });
+  return { advanced: advanced.size, learned: learned.size, pace, grades, now };
 }

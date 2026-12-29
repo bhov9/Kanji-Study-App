@@ -233,6 +233,35 @@ dialog::backdrop { background: #292219a0; }
 #word-example a { color: var(--indigo); }
 .browser-sources { margin-top: 1rem; }
 .progress-return { margin-top: .75rem; }
+.progress-tabs, #rate-options { display: flex; gap: .35rem; margin: .85rem 0; }
+.progress-tabs { border: 1px solid var(--line); border-radius: .5rem; padding: .15rem; }
+.progress-tabs button, #rate-options button { flex: 1; padding-inline: .15rem; }
+.progress-tabs button { border: 0; }
+.progress-tabs [aria-selected="true"], #rate-options [aria-pressed="true"] {
+  color: white; background: var(--indigo);
+}
+#forecast-panel { font-variant-numeric: tabular-nums; }
+.forecast-muted, #forecast-panel thead { color: var(--muted); }
+#weekly-total { display: block; font: bold 1.8rem var(--serif); }
+#weekly-total, #forecast-panel strong, #forecast-panel td[aria-label] { color: #15612d; }
+#forecast-panel h3 {
+  border-top: 2px solid var(--line); padding-top: .65rem; margin: 1rem 0 .5rem;
+  font: bold 1.4rem var(--serif);
+}
+#forecast-panel label, .goal-line {
+  display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; align-items: center; margin-block: .45rem;
+}
+#forecast-panel input {
+  width: 100%; min-width: 0; min-height: 44px; font: inherit; font-size: 1rem;
+  background: transparent; color: var(--ink); border: 1px solid var(--line); padding: .45rem; border-radius: .4rem;
+}
+#forecast-panel table { width: 100%; border-collapse: collapse; font-size: clamp(.78rem, 3.6vw, .95rem); }
+#forecast-panel :is(th, td) { padding: .4rem .1rem; border-bottom: 1px solid #dbcdb5; text-align: center; }
+#forecast-panel th:first-child { text-align: left; }
+#forecast-panel :is(th, td):last-child { text-align: right; }
+#forecast-panel tbody td { color: var(--indigo); font-weight: 650; }
+#rate-heading { overflow-wrap: anywhere; max-width: 6rem; }
+.goal-line strong { font-size: 1.15rem; }
 #grade-progress { display: grid; gap: .8rem; margin-bottom: 1.4rem; }
 .grade-progress-row h4 { margin: 0 0 .15rem; font-size: 1rem; }
 .grade-progress-row p { margin: .05rem 0 0; color: var(--muted); font-size: .875rem; }
@@ -245,7 +274,7 @@ dialog::backdrop { background: #292219a0; }
 @media (max-width: 360px) {
   .grade-key { grid-template-columns: repeat(2, auto); justify-content: space-around; }
 }
-.stage-7 { background: #15803d; }
+.stage-memorized { background: #15803d; }
 .stage-6 { background: #65c466; }
 .stage-5 { background: #14b8a6; }
 .stage-4 { background: #9b72cf; }
