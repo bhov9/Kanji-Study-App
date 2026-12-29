@@ -472,19 +472,40 @@ byId('next').addEventListener('click', async () => {
 });
 
 function renderGradeProgress() {
-  byId('grade-progress').replaceChildren(...groups.map(({ grade, label, characters }) => {
+  const labels = ['No streak', 'Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5', 'Level 6', 'Memorized'];
+  const order = [7, 6, 5, 4, 3, 2, 1, 0];
+  const legend = node('div', '', 'grade-key');
+  for (const level of order) {
+    const item = node('span', labels[level]);
+    item.prepend(node('i', '', 'stage-' + level));
+    legend.append(item);
+  }
+  byId('grade-progress').replaceChildren(legend, ...groups.map(({ grade, label, characters }) => {
     const total = characters.length;
-    const memorized = characters.filter(character => progress.characters[character]?.memorized === true).length;
+    const counts = Array(labels.length).fill(0);
+    for (const character of characters) {
+      const state = progress.characters[character];
+      counts[state?.memorized ? 7 : (state?.correctStreak ?? 0)]++;
+    }
+    const memorized = counts[7];
     const name = grade === 7 ? 'Secondary School / Remaining Jōyō' : label;
     const row = node('div', '', 'grade-progress-row');
-    const heading = node('h4', name);
     const meter = node('div', '', 'grade-progress-meter');
-    const bar = node('progress', '');
-    bar.max = total;
-    bar.value = memorized;
-    bar.setAttribute('aria-label', `${name}: ${memorized} of ${total} kanji memorized`);
+    const bar = node('div', '', 'grade-stack');
+    bar.setAttribute('role', 'img');
+    const breakdown = order.map(level => labels[level] + ': ' + counts[level]).join(' · ');
+    bar.setAttribute('aria-label', name + ' — ' + breakdown);
+    for (const level of order) {
+      if (!counts[level]) continue;
+      const segment = node('div', '', 'stage-' + level);
+      segment.style.flex = counts[level] + ' 1 0%';
+      bar.append(segment);
+    }
     meter.append(bar, node('span', memorizedPercent.format(memorized / total)));
-    row.append(heading, meter, node('p', `${memorized.toLocaleString()} / ${total.toLocaleString()} kanji memorized`));
+    const details = node('details', '');
+    details.append(node('summary', `${memorized.toLocaleString()} / ${total.toLocaleString()} kanji memorized`),
+      node('p', breakdown));
+    row.append(node('h4', name), meter, details);
     return row;
   }));
 }

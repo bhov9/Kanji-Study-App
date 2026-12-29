@@ -238,10 +238,21 @@ dialog::backdrop { background: #292219a0; }
 .grade-progress-row p { margin: .05rem 0 0; color: var(--muted); font-size: .875rem; }
 .grade-progress-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .65rem; align-items: center; }
 .grade-progress-meter span { font-variant-numeric: tabular-nums; font-weight: 650; }
-.grade-progress-meter progress { width: 100%; height: .7rem; appearance: none; border: 0; border-radius: .2rem; overflow: hidden; background: #e7d7ba; accent-color: var(--indigo); }
-.grade-progress-meter progress::-webkit-progress-bar { background: #e7d7ba; }
-.grade-progress-meter progress::-webkit-progress-value { background: var(--indigo); }
-.grade-progress-meter progress::-moz-progress-bar { background: var(--indigo); }
+.grade-stack { display: flex; height: .85rem; border-radius: .25rem; overflow: hidden; }
+.grade-key { display: flex; flex-wrap: wrap; gap: .4rem .85rem; font-size: .85rem; }
+.grade-key span { display: inline-flex; align-items: center; gap: .35rem; }
+.grade-key i { width: .8rem; height: .8rem; border-radius: .18rem; }
+.grade-progress-row details { margin: 0; }
+.grade-progress-row summary { min-height: 0; padding: .2rem 0; font-weight: 400; cursor: pointer; font-size: .875rem; color: var(--muted); }
+.grade-progress-row p { line-height: 1.6; }
+.stage-7 { background: var(--indigo); }
+.stage-6 { background: #8648af; }
+.stage-5 { background: #2586d2; }
+.stage-4 { background: #00866c; }
+.stage-3 { background: #89b532; }
+.stage-2 { background: #efa519; }
+.stage-1 { background: #da5047; }
+.stage-0 { background: #e7d7ba; }
 #handwriting { margin: 1rem 0; }
 #writing-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .85rem; }
 .handwriting-interface, .writing-pad {
