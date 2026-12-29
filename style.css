@@ -170,7 +170,8 @@ dialog::backdrop { background: #292219a0; }
   padding: .25rem 0;
   background: transparent;
 }
-.study-controls-content .stats { margin: .35rem 0 .5rem; }
+.study-controls-content .stats { margin: .35rem 0 .5rem; grid-template-columns: 2fr 3fr 3fr; }
+.study-controls-content .stats span { font-size: clamp(.7rem, 3.3vw, .875rem); overflow-wrap: anywhere; }
 .study-tools-disclosure { margin-top: .75rem; }
 .character-tools { padding: .65rem .8rem; border-top: 1px solid var(--line); }
 #browser-title { margin: 1.25rem 0 .25rem; font-family: var(--serif); }

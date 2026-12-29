@@ -289,42 +289,48 @@ export function parseProgress(raw) {
   return data.version === 4 ? data : migrateLegacy(data);
 }
 
-// Build once per Forecast visit. Each column reuses the same cumulative workloads.
-export function progressForecast(progress, now = Date.now()) {
-  const levels = streakLevels;
-  const days = 30;
-  const start = new Date(startOfDay(now));
-  const month = start.setDate(start.getDate() - days + 1);
+export function advancementStats(progress, since, now) {
   // Replay earlier grades to know how many levels a reset actually costs.
   const schedules = new Map();
   const learned = new Set();
-  let gained = 0, lost = 0;
+  let gained = 0, lost = 0, reviewed = 0;
   for (const { character, at, outcome, practice } of progress.reviews) {
+    if (at >= since && at <= now) reviewed++;
     if (practice || at > now || !curriculumGrades.has(character)) continue;
     if (outcome === 'memorized') {
-      if (at >= month && progress.characters[character]?.memorized) learned.add(character);
+      if (at >= since && progress.characters[character]?.memorized) learned.add(character);
       continue;
     }
     const previous = schedules.get(character);
     const next = gradeSchedule(previous, outcome, at);
     schedules.set(character, next);
-    if (at < month) continue;
+    if (at < since) continue;
     const change = next.correctStreak - (previous?.correctStreak ?? 0);
     if (change > 0) gained += change;
     else lost -= change;
   }
   for (const [character, state] of Object.entries(progress.characters)) {
-    if (state.memorized && state.memorizedAt >= month && state.memorizedAt <= now &&
+    if (state.memorized && state.memorizedAt >= since && state.memorizedAt <= now &&
         curriculumGrades.has(character)) learned.add(character);
   }
 
   // Quiz and editor marks share one credit per currently memorized kanji.
   // The saved streak is paused at the level reached before memorization.
   for (const character of learned) {
-    gained += levels - progress.characters[character].correctStreak;
+    gained += streakLevels - progress.characters[character].correctStreak;
   }
 
-  const pace = (gained - lost) / days;
+  return { gained, lost, net: gained - lost, learned: learned.size, reviewed };
+}
+
+// Build once per Forecast visit. Each column reuses the same cumulative workloads.
+export function progressForecast(progress, now = Date.now()) {
+  const levels = streakLevels;
+  const days = 30;
+  const start = new Date(startOfDay(now));
+  const month = start.setDate(start.getDate() - days + 1);
+  const { gained, lost, net, learned } = advancementStats(progress, month, now);
+  const pace = net / days;
   const waits = correctIntervals.map((_, i) =>
     correctIntervals.slice(i, levels - 1).reduce((sum, interval) => sum + interval, 0));
   const work = Array(levels).fill(0);
@@ -359,5 +365,5 @@ export function progressForecast(progress, now = Date.now()) {
     }
     return { label: grade === 7 ? 'Secondary' : label, complete, finish, required };
   });
-  return { gained: gained / days, lost: lost / days, learned: learned.size / days, pace, grades, now };
+  return { gained: gained / days, lost: lost / days, learned: learned / days, pace, grades, now };
 }

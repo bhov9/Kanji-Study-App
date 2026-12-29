@@ -18,7 +18,7 @@ import { appendDictionaryReadings } from './dictionary-readings.js';
 import { setupProgressEditor } from './progress-editor.js';
 import {
   applyMemorization, chooseWord, freshProgress, isDue, lastGradeLabel, markMemorized, minimumIncorrectSeparation,
-  parseProgress, progressForecast, streakLevels, reactivate, startOfDay, submitWord, unlockedGrade, skipWord,
+  parseProgress, advancementStats, progressForecast, streakLevels, reactivate, startOfDay, submitWord, unlockedGrade, skipWord,
 } from './study.js';
 
 const byId = id => document.getElementById(id);
@@ -109,8 +109,9 @@ function updateStats() {
   byId('menu-due').textContent = due;
   byId('due').textContent = due;
   byId('menu-memorized').textContent = memorized;
-  byId('memorized').textContent = memorized;
-  byId('today').textContent = progress.reviews.filter(review => review.at >= startOfToday && review.at <= now).length;
+  const today = advancementStats(progress, startOfToday, now);
+  byId('advancements').textContent = today.net;
+  byId('today').textContent = today.reviewed;
   byId('coverage').textContent = `${introduced} of ${curriculumGrades.size.toLocaleString()} kanji introduced.`;
   if (byId('progress').open) {
     renderGradeProgress();
