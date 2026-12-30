@@ -11,7 +11,7 @@ const appShell = [
   './pronunciation/movie.wav', './pronunciation/pitchy.js', './pronunciation/fft.js',
   './licenses/pitchy.txt', './licenses/fft.txt',
   './', './index.html', './style.css', './app.js', './data.js', './study.js', './writing-curriculum.js', './writing-deck.js', './writing-preferences.js',
-  './common-words-popup.js?v=2',
+  './common-words-popup.js?v=2', './components.js',
   './manifest.webmanifest', './icons/jinchu-apple.png', './icons/jinchu-192.png', './icons/jinchu-512.png',
   './stroke-data/KANJIVG-LICENSE.txt', './licenses/CC-BY-SA-4.0.txt',
   './kids/hiragana/board.js', './kids/hiragana/style.css', './kids/hiragana/clips.js', './kids/hiragana/clips.bin',

@@ -511,3 +511,43 @@ dialog::backdrop { background: #292219a0; }
   .pitch-plot .pitch-key { margin: 0; }
   .pitch-phrases button { min-height: 34px; }
 }
+
+/* Kanji components */
+.component-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.component-trigger {
+  position: relative; padding: 0; border: 0; min-height: 0; background: transparent; color: var(--ink);
+  box-shadow: 0 0 0 1px var(--gold); border-radius: .2rem;
+}
+.component-trigger::after { content: ""; position: absolute; inset: -.25rem; }
+#components-dialog { width: min(94vw, 37rem); height: min(86dvh, 50rem); padding: 0; overflow: hidden; }
+#components-dialog[open] { display: flex; flex-direction: column; }
+#components-dialog .dialog-header { padding: .65rem .85rem; border-bottom: 1px solid var(--line); gap: .25rem; }
+#components-title { font-size: clamp(1.1rem, 5vw, 1.45rem); }
+#components-dialog .dialog-header button { padding: .4rem .6rem; }
+.parts-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 1rem 1rem; }
+.parts-body h3 { margin: 1rem 0 .15rem; color: var(--indigo); font-size: 1.05rem; }
+.part-tabs { display: flex; gap: .4rem; margin: .75rem 0; }
+.part-tabs button { flex: 1; padding-inline: .2rem; }
+.part-tabs [aria-pressed=true] { background: var(--indigo); color: white; }
+.parts-body input { width: 100%; border: 1px solid var(--line); border-radius: .4rem; font: inherit; padding: .65rem; background: #fffaf2; color: var(--ink); }
+.part-entry {
+  display: flex; width: 100%; gap: .65rem; align-items: center; text-align: left;
+  padding: .65rem 0; background: transparent; border: 0; border-bottom: 1px solid #dccbad;
+  border-radius: 0; color: var(--ink); font-weight: 400; line-height: 1.35;
+}
+.part-entry > span:nth-child(2) { flex: 1; overflow-wrap: anywhere; }
+.part-glyph { font: 600 1.85rem/1.2 var(--mincho); min-width: 1.2em; text-align: center; }
+.parts-body small { display: block; color: var(--muted); font-size: .84rem; font-weight: 400; }
+.part-entry > small { white-space: nowrap; font-size: .72rem; }
+.part-entry .part-form { margin-top: .2rem; font-size: 1rem; color: var(--indigo); }
+.part-head .part-glyph { font-size: 3.2rem; }
+.part-head { padding: 1rem 0; }
+.part-head strong { font-size: 1.15rem; }
+.part-arrow { color: var(--indigo); font-size: 1.35rem; }
+.part-related { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(6.5rem, 45%), 1fr)); gap: .45rem; margin-top: .55rem; }
+.part-related button { padding: .45rem .2rem; overflow-wrap: anywhere; }
+@media (max-width: 360px) {
+  #components-dialog .dialog-header button { padding-inline: .3rem; font-size: .88rem; }
+  .parts-body { padding-inline: .7rem; }
+  .component-actions button { padding-inline: .45rem; }
+}

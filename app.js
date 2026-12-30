@@ -265,6 +265,16 @@ function openSection(section) {
 document.querySelectorAll('[data-section]').forEach(button =>
   button.addEventListener('click', () => openSection(button.dataset.section)));
 byId('section-plan').onclick = () => byId('plan-dialog').showModal();
+async function showComponents(trigger, character) {
+  try {
+    const { openComponents } = await import('./components.js');
+    if (trigger.isConnected && !byId('components-dialog').open) openComponents(character);
+  } catch (error) {
+    console.warn('Components unavailable', error);
+    window.alert('Components could not load. Reconnect and reopen the app.');
+  }
+}
+byId('open-components').onclick = event => showComponents(event.currentTarget);
 byId('section-progress').onclick = () => byId('open-progress').click();
 byId('open-settings').addEventListener('click', () => navigate('settings'));
 async function savePreferences(previous, next) {
@@ -348,7 +358,11 @@ function renderKanjiDetails(character) {
 
 function renderCharacter(character, writingBox) {
   const card = node('section', '', 'character');
-  const glyph = node('span', character, 'glyph');
+  const glyph = node('button', character, 'glyph component-trigger');
+  glyph.type = 'button';
+  glyph.setAttribute('aria-label', 'Components of ' + character);
+  glyph.setAttribute('aria-haspopup', 'dialog');
+  glyph.onclick = () => showComponents(glyph, character);
   glyph.lang = 'ja';
   const meanings = kanjiReference[character]?.meanings ?? [];
   const answer = node('div', '', writingBox ? 'writing-correct' : 'character-answer');
