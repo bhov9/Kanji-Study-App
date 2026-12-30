@@ -33,6 +33,10 @@ The full offline English dictionary is adapted from EDRDG JMdict via jmdict-simp
 
 [KanjiVG](https://github.com/KanjiVG/kanjivg#licence) is copyright © Ulrich Apel and contributors. [CC BY-SA 3.0](stroke-data/KANJIVG-LICENSE.txt) permits redistribution and adaptation with attribution and ShareAlike. `stroke-data/*.json` carries the ordered paths from the canonical Japanese SVGs, reformatted as JSON for Stroke Order and Practice Writing. Those adaptations are distributed under CC BY-SA 3.0. The [stroke data notice](stroke-data/README.md) records the source revision and conversion details.
 
+### Kanji component study explanations
+
+The additional component notes in `components.js` are original English explanations informed by [Kanjipedia](https://www.kanjipedia.jp/) (Kadokawa Shin Jigen), the [CUHK Multi-function Chinese Character Database](https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/), the [Taiwan MOE Variant Dictionary](https://dict.variants.moe.edu.tw/), [Make Me a Hanzi](https://github.com/skishore/makemeahanzi), and [Dong Chinese](https://blog.dong-chinese.com/2019/07/07/character-origins.html). These sources are research references; their dictionary databases, source prose, and the development-only research audit are not bundled. KanjiVG shape data and KANJIDIC2 reference data retain their existing license notices. The notes are learner-oriented research drafts, not expert-reviewed historical entries. Component membership and similar-kanji results describe modern visual shapes, not necessarily historical semantic or phonetic relationships.
+
 ## Review scheduler
 
 [ts-fsrs 5.2.3](https://github.com/open-spaced-repetition/ts-fsrs/tree/v5.2.3) is copyright © 2025 Open Spaced Repetition. The library from earlier releases remains in the repository with its [MIT License](vendor/ts-fsrs.LICENSE). Current GitHub Pages builds exclude the library.
