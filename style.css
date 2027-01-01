@@ -119,6 +119,8 @@ body:has(#progress[open]) { overflow: hidden; }
 .dashboard-tabs { display: flex; flex: 1; }
 .dashboard-tabs button { flex: 1; padding: .75rem .25rem; border: 0; border-bottom: 3px solid transparent; border-radius: 0; }
 .dashboard-tabs [aria-selected="true"] { border-bottom-color: var(--crimson); color: var(--crimson); }
+.dashboard-tabs button:focus-visible { outline: none; box-shadow: inset 0 -2px currentColor; }
+@media (forced-colors: active) { .dashboard-tabs button:focus-visible { outline: 2px solid Highlight; } }
 .dashboard-header form button { width: 44px; font-size: 1.65rem; padding: 0; border: 0; }
 .dashboard-panel { padding: clamp(.8rem, 4vw, 1.4rem); overflow: auto; overscroll-behavior: contain; }
 .dashboard-panel h2 { font: 700 1.28rem/1.25 var(--serif); margin: 0; }
