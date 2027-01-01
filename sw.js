@@ -18,7 +18,7 @@ const appShell = [
   './browser.js', './curriculum.js', './kanji-reference.js', './word-furigana.js', './kanji-vocabulary.js',
   './art/war-camp.webp', './examples.js',
   './handwriting.js', './practice-area.js', './guided-practice.js',
-  './reading-cue.js', './stroke-order.js',
+  './reading-cue.js', './reading-types.js', './stroke-order.js',
   './progress-editor.js',
   './feedback.js', './dictionary-readings.js', './reading-mappings.js',
   './grade-vocabulary.js', './word-details.js', './vocabulary.js', './ranked-vocabulary.js', './ranked-progress.js', './ranked/cards.json', './ranked/sentences.json', './dictionary.js', './dictionary-compounds.js', './section-plans.js', './official-examples.js',

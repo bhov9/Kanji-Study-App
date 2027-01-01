@@ -7,7 +7,7 @@ import { sectionPlans } from './section-plans.js';
 import { openPronunciation } from './pronunciation/practice.js';
 import { kanjiNotes } from './data.js';
 import { primaryWritingDeck } from './writing-deck.js';
-import { legacyPreferences, limits, mostFrequent, nextTerm, normalizePreferences } from './writing-preferences.js';
+import { legacyPreferences, limits, mostFrequent, nextTerm, readingPair, normalizePreferences } from './writing-preferences.js';
 import { setupKanjiBrowser } from './browser.js';
 import { curriculumGrades, groups } from './curriculum.js';
 import { exampleFor, renderExample } from './examples.js';
@@ -27,14 +27,17 @@ import {
 const byId = id => document.getElementById(id);
 const storageKey = 'kanji-practice.progress';
 const writingModeSelect = byId('writing-word-mode');
+const readingModeSelect = byId('reading-mode');
 const frequencySelect = byId('writing-frequency');
 for (const limit of limits) frequencySelect.add(new Option(`Top ${limit.toLocaleString('en-US')} words`, limit));
 
 function renderSettings() {
-  const { mode, limit } = progress.writingPreferences;
+  const { mode, limit, paired } = progress.writingPreferences;
   writingModeSelect.value = mode;
   frequencySelect.value = limit;
-  byId('frequency-setting').hidden = mode !== 'multiple';
+  readingModeSelect.value = paired ? 'paired' : 'single';
+  byId('pair-note').hidden = !paired;
+  byId('frequency-setting').hidden = mode !== 'multiple' && !paired;
 }
 
 const labels = { correct: 'Correct', incorrect: 'Incorrect', memorized: 'Memorized' };
@@ -150,6 +153,8 @@ function showWord(focus = false) {
   if (current) {
     const word = nextTerm(current.targets[0], progress.writingPreferences, progress.reviews);
     current.word = { ...word, studyTargets: current.targets };
+    const character = current.targets[0];
+    current.pair = readingPair(character, word, progress.writingPreferences, kanjiReference[character]);
   }
   handwriting.reset(current?.targets ?? []);
   byId('show-answer').hidden = !current;
@@ -157,13 +162,16 @@ function showWord(focus = false) {
   byId('skip-word').disabled = !current;
   byId('check-reviews').hidden = Boolean(current || !storageReadable);
   const reading = byId('reading');
+  byId('meaning').hidden = Boolean(current?.pair);
   if (current) {
     reading.lang = 'ja';
-    const cue = readingCue(current.word, current.targets);
-    reading.replaceChildren(...cue.parts.map(({ text, tested }) =>
-      tested ? node('u', text) : document.createTextNode(text)));
-    message('tested-positions', cue.hint);
-    byId('meaning').textContent = current.word.meaning;
+    if (current.pair) renderPair(reading, false);
+    else {
+      const cue = readingCue(current.word, current.targets);
+      reading.replaceChildren(...cueNodes(cue));
+      message('tested-positions', cue.hint);
+      byId('meaning').textContent = current.word.meaning;
+    }
     renderExample(byId('word-example'), exampleFor(current.word.id), current.word, false);
   } else {
     reading.removeAttribute('lang');
@@ -284,6 +292,7 @@ async function updateSettings(next, success = 'Saved. Changes apply to subsequen
 }
 
 writingModeSelect.onchange = () => updateSettings({ ...progress.writingPreferences, mode: writingModeSelect.value });
+readingModeSelect.onchange = () => updateSettings({ ...progress.writingPreferences, paired: readingModeSelect.value === 'paired' });
 frequencySelect.onchange = () => updateSettings({ ...progress.writingPreferences, limit: Number(frequencySelect.value) });
 byId('most-frequent').onclick = () => {
   if (!storageReadable || !confirm('This will replace your current primary term selections with the most frequently used eligible word for each kanji. Your learning progress will not be affected.')) return;
@@ -418,10 +427,24 @@ function renderCharacterTools(character) {
   return tools;
 }
 
-function renderWordFurigana(word) {
-  const answer = byId('word-answer');
-  answer.lang = 'ja';
-  answer.replaceChildren(...wordFuriganaParts(word).map(part => {
+function cueNodes(cue) {
+  return cue.parts.map(({ text, tested }) => tested ? node('u', text) : document.createTextNode(text));
+}
+
+function renderPair(container, revealed) {
+  container.replaceChildren(...current.pair.map(({ label, word }) => {
+    const row = node('span', '', 'reading-pair-row');
+    const term = node('span', '', 'pair-term');
+    term.append(...(revealed ? furiganaNodes(word) : cueNodes(readingCue(word, current.targets))));
+    const meaning = node('span', word.meaning, 'pair-meaning');
+    meaning.lang = 'en';
+    row.append(node('span', label, 'pair-label'), term, meaning);
+    return row;
+  }));
+}
+
+function furiganaNodes(word) {
+  return wordFuriganaParts(word).map(part => {
     if (part.text !== undefined) return document.createTextNode(part.text);
     const ruby = document.createElement('ruby');
     const base = document.createElement('rb');
@@ -430,13 +453,14 @@ function renderWordFurigana(word) {
     reading.textContent = part.reading;
     ruby.append(base, reading);
     return ruby;
-  }));
+  });
 }
 
 function revealAnswer() {
   if (!current || !byId('answer').hidden) return;
   const writingBoxes = handwriting.reveal();
-  renderWordFurigana(current.word);
+  if (current.pair) renderPair(byId('word-answer'), true);
+  else byId('word-answer').replaceChildren(...furiganaNodes(current.word));
   byId('word-answer').hidden = false;
   byId('reading').hidden = true;
   byId('characters').replaceChildren(...current.targets.map(character =>

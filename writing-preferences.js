@@ -1,3 +1,5 @@
+import { classifyReading } from './reading-types.js';
+import { alignedParts } from './word-furigana.js';
 import { writingWords } from './data.js';
 import { primaryWritingDeck } from './writing-deck.js';
 
@@ -42,6 +44,7 @@ export function normalizePreferences(value) {
     if (accepted.length) excluded[character] = accepted;
   }
   return { mode: value?.mode === 'multiple' ? 'multiple' : 'primary',
+    paired: value?.paired === true,
     limit: limits.includes(value?.limit) ? value.limit : 20000, primary, excluded };
 }
 
@@ -124,4 +127,23 @@ export function nextTerm(character, preferences, reviews) {
     if (!review.practice && review.character === character) remaining.delete(review.wordId);
   }
   return choices.find(word => remaining.has(word.id));
+}
+
+// The scheduled word owns the review. Its companion is only a second clue.
+export function readingPair(character, word, preferences, reference) {
+  if (!preferences.paired) return null;
+  const typeOf = term => alignedParts(term)
+    ? classifyReading(character, term.spelling, term.reading, term.readingParts, reference)
+    : 'other';
+  const type = typeOf(word);
+  if (type === 'other') return null;
+  const opposite = type === 'kun' ? 'on' : 'kun';
+  const companion = commonTerms(character, preferences).find(term => {
+    if (term.reading === word.reading) return false;
+    const state = termState(character, term, preferences);
+    return (state === 'included' || state === 'primary') && typeOf(term) === opposite;
+  });
+  if (!companion) return null;
+  const terms = { [type]: word, [opposite]: companion };
+  return [{ label: '訓読み', word: terms.kun }, { label: '音読み', word: terms.on }];
 }

@@ -61,6 +61,12 @@ layout: none
             <option value="primary">Primary Term Only</option>
             <option value="multiple">Multiple Common Terms</option>
           </select>
+          <label for="reading-mode">Readings per question</label>
+          <select id="reading-mode" aria-describedby="pair-note">
+            <option value="single">One reading</option>
+            <option value="paired">Paired 訓読み and 音読み</option>
+          </select>
+          <p id="pair-note" hidden>Write the shared kanji once. If no matching pair is available, you’ll see one word.</p>
           <label id="frequency-setting" hidden>Additional word frequency limit
             <select id="writing-frequency"></select>
           </label>
@@ -365,6 +371,7 @@ layout: none
           <li>Allowed blocked study queues to resume and protected ranked progress during extra vocabulary practice.</li>
           <li>Added confirmation before vocabulary backup merges and reorganized progress and backup tools.</li>
           <li>Grouped settings by subject and enlarged the writing quiz menus for easier use on phones.</li>
+          <li>Added optional paired 訓読み and 音読み clues for a single kanji writing question.</li>
         </ul>
       </div>
     </section>

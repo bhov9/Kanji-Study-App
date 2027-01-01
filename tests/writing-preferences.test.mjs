@@ -1,8 +1,9 @@
+import { kanjiReference } from '../kanji-reference.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { primaryWritingDeck } from '../writing-deck.js';
 import { freshProgress, parseProgress } from '../study.js';
-import { normalizePreferences, legacyPreferences, nextTerm, primaryTerm, commonTerms,
+import { normalizePreferences, legacyPreferences, nextTerm, readingPair, primaryTerm, commonTerms,
   mostFrequent, termState, editTerm } from '../writing-preferences.js';
 
 const defaults = normalizePreferences();
@@ -65,4 +66,22 @@ test('bulk assignment uses lowest rank, preserves exclusions and retains unranke
   assert.equal(count, changed);
   assert.equal(retained, missing);
   assert.equal(mostFrequent(next).changed, 0);
+});
+
+test('paired clues keep the scheduled term, respect exclusions and survive a backup', () => {
+  const character = '整';
+  const word = primaryTerm(character, defaults);
+  const pair = prefs => readingPair(character, word, prefs, kanjiReference[character]);
+  assert.equal(pair(defaults), null);
+  const settings = normalizePreferences({ paired: true });
+  const backup = parseProgress(JSON.stringify({ ...freshProgress(), writingPreferences: settings }));
+  const restored = normalizePreferences(backup.writingPreferences);
+  const [kun, on] = pair(restored);
+  assert.deepEqual([kun.label, kun.word.reading, on.label, on.word.reading], ['訓読み', 'ととのえる', '音読み', 'ちょうせい']);
+  assert.equal(on.word, word);
+  const excluded = editTerm(restored, character, kun.word, 'testable');
+  assert.equal(pair(excluded)[0].word.reading, 'ととのう');
+  assert.equal(pair({ ...excluded, limit: 5000 }), null);
+  assert.equal(readingPair(character, kun.word, settings, kanjiReference[character])[1].word.id, word.id);
+  assert.equal(readingPair(character, word, settings, {}), null);
 });
