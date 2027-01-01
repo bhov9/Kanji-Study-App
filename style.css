@@ -69,6 +69,29 @@ details p { line-height: 1.5; margin: .5rem 0; }
 .menu-secondary { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: .65rem; }
 .menu-secondary button { font-size: .875rem; }
 #history-title, #sources-title { font-family: var(--serif); }
+#settings-title { margin: 0 0 1.25rem; }
+.settings-group { text-align: start; }
+.settings-group + .settings-group { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 1.25rem; }
+.settings-group h3 { margin: 0 0 .5rem; font-size: 1.125rem; font-weight: 700; }
+.settings-group p { margin: 0; color: var(--muted); }
+.settings-group label { display: block; margin-top: .875rem; }
+.settings-group select {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin-top: .5rem;
+  padding: .6rem .5rem;
+  font: inherit;
+  font-size: max(1rem, 16px);
+  color: var(--ink);
+  background-color: white;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+}
+.settings-group select:focus-visible { outline: 3px solid var(--crimson); outline-offset: 3px; }
+#most-frequent { margin-top: 1rem; padding: .4rem .65rem; font-size: .875rem; font-weight: 600; }
+#writing-mode-status { margin-top: .75rem; }
+
 .history-entries { text-align: start; line-height: 1.5; }
 .history-entries h3 { margin: 0 0 .4rem; color: var(--indigo); font: 700 1.2rem/1.25 var(--serif); }
 .history-entries ul { margin: 0; padding-inline-start: 1.3rem; }

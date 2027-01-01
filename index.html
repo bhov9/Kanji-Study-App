@@ -50,16 +50,31 @@ layout: none
       <div class="view-bar"><button class="quiet return-menu" type="button">Main menu</button></div>
       <div class="card">
         <h2 id="settings-title" tabindex="-1">Settings</h2>
-        <label for="writing-word-mode">Words per kanji in the writing quiz</label>
-        <select id="writing-word-mode">
-          <option value="primary">Primary Term Only</option>
-          <option value="multiple">Multiple Common Terms</option>
-        </select>
-        <label id="frequency-setting" hidden>Additional word frequency limit
-          <select id="writing-frequency"></select>
-        </label>
-        <button type="button" class="quiet" id="most-frequent">Set All to Most Frequent Terms</button>
-        <p id="writing-mode-status" role="status" hidden></p>
+        <section class="settings-group">
+          <h3>Vocabulary Settings</h3>
+          <p>No available settings</p>
+        </section>
+        <section class="settings-group">
+          <h3>Kanji Settings</h3>
+          <label for="writing-word-mode">Words per kanji in the writing quiz</label>
+          <select id="writing-word-mode">
+            <option value="primary">Primary Term Only</option>
+            <option value="multiple">Multiple Common Terms</option>
+          </select>
+          <label id="frequency-setting" hidden>Additional word frequency limit
+            <select id="writing-frequency"></select>
+          </label>
+          <button type="button" class="quiet" id="most-frequent">Set All to Most Frequent Terms</button>
+          <p id="writing-mode-status" role="status" hidden></p>
+        </section>
+        <section class="settings-group">
+          <h3>Grammar Settings</h3>
+          <p>No available settings</p>
+        </section>
+        <section class="settings-group">
+          <h3>Pronunciation Settings</h3>
+          <p>No available settings</p>
+        </section>
       </div>
       <div class="card" style="margin-top:1rem">
         <h3>Email backup</h3>
@@ -349,6 +364,7 @@ layout: none
           <li>Unified writing word selection and reading cues. A filled circle marks the target kanji when the kana cannot be divided reliably.</li>
           <li>Allowed blocked study queues to resume and protected ranked progress during extra vocabulary practice.</li>
           <li>Added confirmation before vocabulary backup merges and reorganized progress and backup tools.</li>
+          <li>Grouped settings by subject and enlarged the writing quiz menus for easier use on phones.</li>
         </ul>
       </div>
     </section>
