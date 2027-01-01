@@ -194,7 +194,17 @@ let closePronunciation;
 window.addEventListener('pagehide', () => {
   if (closePronunciation) navigate('menu');
 });
+const actionsToggle = byId('toggle-study-actions');
+const studyActions = byId('study-actions');
+function setStudyActions(open) {
+  studyActions.hidden = !open;
+  actionsToggle.setAttribute('aria-expanded', String(open));
+}
+actionsToggle.onclick = () => setStudyActions(studyActions.hidden);
+
 function navigate(nextView) {
+  actionsToggle.hidden = nextView !== 'study';
+  setStudyActions(false);
   closePronunciation?.();
   closePronunciation = null;
   if (view === 'hiragana') hiragana.stop();
@@ -431,13 +441,15 @@ function cueNodes(cue) {
 
 function renderPair(container, revealed) {
   container.replaceChildren(...current.pair.map(({ label, word }) => {
-    const row = node('span', '', 'reading-pair-row');
+    const column = node('span', '', 'pair-column');
     const term = node('span', '', 'pair-term');
+    const text = revealed ? word.spelling : word.reading;
+    term.style.setProperty('--characters', [...text].length);
     term.append(...(revealed ? furiganaNodes(word) : cueNodes(readingCue(word, current.targets))));
     const meaning = node('span', word.meaning, 'pair-meaning');
     meaning.lang = 'en';
-    row.append(node('span', label, 'pair-label'), term, meaning);
-    return row;
+    column.append(node('span', label, 'pair-label'), term, meaning);
+    return column;
   }));
 }
 

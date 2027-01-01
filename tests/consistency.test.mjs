@@ -98,3 +98,15 @@ test('the header owns Main Menu and the dashboard owns the daily counts and sett
     previous = dialog.indexOf(token);
   }
 });
+
+test('study actions start collapsed and the header toggle points to the quiz toolbar', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const header = html.split('<header class="masthead">')[1].split('</header>')[0];
+  const toggle = header.match(/<button id="toggle-study-actions"[^>]+>/)[0];
+  assert.match(toggle, /aria-expanded="false"/);
+  assert.ok(header.indexOf(toggle) < header.indexOf('Main Menu'));
+  const id = toggle.match(/aria-controls="([^"]+)"/)[1];
+  const actions = html.split('<nav id="' + id + '"')[1].split('</nav>')[0];
+  assert.match(actions.split('>')[0], /hidden/);
+  assert.match(actions, /Back to Kanji[\s\S]*Skip[\s\S]*Feedback/);
+});

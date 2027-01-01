@@ -21,6 +21,11 @@ layout: none
     <header class="masthead">
       <span class="mark" lang="ja" aria-hidden="true">字</span>
       <h1>Kanji Practice</h1>
+      <button id="toggle-study-actions" type="button" class="quiet" aria-label="Study actions" aria-expanded="false" aria-controls="study-actions" hidden>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M4 7l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
       <button type="button" class="quiet return-menu">Main Menu</button>
       <button id="open-progress" class="quiet" type="button" aria-label="Progress and settings" aria-haspopup="dialog" aria-controls="progress">•••</button>
     </header>
@@ -160,7 +165,7 @@ layout: none
     </section>
     <dialog id="plan-dialog" aria-labelledby="plan-title"><form method="dialog" class="dialog-header"><h2 id="plan-title"></h2><button class="quiet">Close</button></form><ul id="plan-items"></ul></dialog>
     <section id="study-view" aria-label="Study" hidden>
-      <nav class="study-actions" aria-label="Study actions">
+      <nav id="study-actions" hidden class="study-actions" aria-label="Study actions">
         <button class="quiet" data-section="Kanji" type="button">Back to Kanji</button>
         <button id="skip-word" class="quiet" type="button" hidden>Skip</button>
         <button id="open-feedback" class="quiet" type="button">Feedback</button>
@@ -304,6 +309,7 @@ layout: none
           <li>Grouped settings by subject and enlarged the writing quiz menus for easier use on phones.</li>
           <li>Added optional paired 訓読み and 音読み clues for a single kanji writing question.</li>
           <li>Moved daily counts into Progress, grouped Progress and Settings under ••• and simplified the study controls.</li>
+          <li>Placed paired readings side by side with larger answers. Use the arrow beside Main Menu to show study actions.</li>
         </ul>
       </div>
     </section>
