@@ -48,3 +48,12 @@ test('word-specific mappings cover 小学校 sound changes and adjacent 地図 r
   const map = words.find(word => word.spelling === '地図' && word.reading === 'ちず');
   assert.deepEqual(underlined(map, ['地', '図']), ['ち', 'ず']);
 });
+
+test('木綿 underlines the selected reading without a position hint', () => {
+  const word = words.find(entry => entry.spelling === '木綿' && entry.reading === 'もめん');
+  assert.deepEqual(underlined(word, ['木']), ['も']);
+  assert.deepEqual(readingCue(word, ['綿']), {
+    parts: [{ text: 'も', tested: false }, { text: 'めん', tested: true }],
+    hint: '',
+  });
+});
