@@ -81,3 +81,20 @@ test('main menu history uses unique chronological dates and app modules are cach
     assert.ok(shell.includes("'" + match[1] + "'"), match[1]);
   }
 });
+
+test('the header owns Main Menu and the dashboard owns the daily counts and settings', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const header = html.split('<header class="masthead">')[1].split('</header>')[0];
+  assert.match(header, /Main Menu[\s\S]*id="open-progress"/);
+  const dialog = html.split('<dialog id="progress"')[1].split('</dialog>')[0];
+  assert.doesNotMatch(dialog, /return-menu/);
+  assert.match(dialog, /id="progress-tab"[^>]*aria-selected="true"[\s\S]*id="settings-tab"/);
+  const order = ['due', 'today', 'advancements', 'grades-tab', 'forecast-tab', 'settings-view'];
+  let previous = -1;
+  for (const id of order) {
+    const token = 'id="' + id + '"';
+    assert.equal(html.split(token).length, 2);
+    assert.ok(dialog.indexOf(token) > previous);
+    previous = dialog.indexOf(token);
+  }
+});

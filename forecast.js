@@ -1,32 +1,13 @@
+import { setupTabs } from './navigation.js';
 import { progressForecast } from './study.js';
 
 export function setupForecast(byId, node, getProgress) {
   // Progress dialog — scenario inputs never write to saved progress.
   const forecastMonth = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' });
-  const progressTabs = [...document.querySelectorAll('.progress-tabs button')];
   let forecast;
-
-  function selectProgressTab(selected) {
-    for (const tab of progressTabs) {
-      const active = tab === selected;
-      tab.tabIndex = active ? 0 : -1;
-      tab.setAttribute('aria-selected', String(active));
-      byId(tab.getAttribute('aria-controls')).hidden = !active;
-    }
-    byId('progress').scrollTop = 0;
+  const selectProgressTab = setupTabs(document.querySelector('.progress-tabs'), selected => {
     if (selected === byId('forecast-tab')) renderForecast();
-  }
-
-  for (const tab of progressTabs) {
-    tab.onclick = () => selectProgressTab(tab);
-    tab.onkeydown = event => {
-      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-      event.preventDefault();
-      const index = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - progressTabs.indexOf(tab);
-      progressTabs[index].focus();
-      selectProgressTab(progressTabs[index]);
-    };
-  }
+  });
 
   function forecastInput(id) {
     const input = byId(id);

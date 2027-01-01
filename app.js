@@ -1,5 +1,5 @@
 import { setupForecast } from './forecast.js';
-import { showView } from './navigation.js';
+import { showView, setupTabs } from './navigation.js';
 import { downloadBackup } from './backup.js';
 import { setupHiragana } from './kids/hiragana/board.js';
 import { setupVocabulary } from './vocabulary.js';
@@ -205,7 +205,6 @@ function navigate(nextView) {
   showView(view);
   updateStats();
   if (view === 'study') {
-    byId('study-controls').open = false;
     if (!selections.size && !handwriting.hasDraft()) showWord(true);
     else byId(byId('answer').hidden ? 'reading' : 'word-answer').focus();
   }
@@ -278,7 +277,6 @@ async function showComponents(trigger, character) {
 }
 byId('open-components').onclick = event => showComponents(event.currentTarget);
 byId('section-progress').onclick = () => byId('open-progress').click();
-byId('open-settings').addEventListener('click', () => navigate('settings'));
 async function savePreferences(previous, next) {
   if (!storageReadable || previous !== progress.writingPreferences) return false;
   const saved = await save({ ...progress, writingPreferences: next }, undefined, true);
@@ -547,7 +545,11 @@ function renderGradeProgress() {
 
 const { selectProgressTab, renderForecast } = setupForecast(byId, node, () => progress);
 
-byId('open-progress').addEventListener('click', () => {
+const selectDashboard = setupTabs(document.querySelector('.dashboard-tabs'));
+function openDashboard(tab) {
+  selectDashboard(tab);
+  byId('progress-panel').scrollTop = 0;
+  byId('settings-view').scrollTop = 0;
   selectProgressTab(byId('grades-tab'));
   byId('forecast-tab').disabled = !storageReadable;
   updateStats();
@@ -555,7 +557,11 @@ byId('open-progress').addEventListener('click', () => {
   byId('export').disabled = !storageReadable;
   message('backup-status', '');
   byId('progress').showModal();
-});
+  tab.focus({ preventScroll: true });
+}
+
+byId('open-progress').onclick = () => openDashboard(byId('progress-tab'));
+byId('open-settings').onclick = () => openDashboard(byId('settings-tab'));
 
 function kanjiFile() {
   if (!storageReadable) throw new Error('Progress unavailable');

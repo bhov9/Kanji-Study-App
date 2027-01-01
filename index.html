@@ -21,7 +21,8 @@ layout: none
     <header class="masthead">
       <span class="mark" lang="ja" aria-hidden="true">字</span>
       <h1>Kanji Practice</h1>
-      <button id="open-progress" class="quiet" type="button">Progress</button>
+      <button type="button" class="quiet return-menu">Main Menu</button>
+      <button id="open-progress" class="quiet" type="button" aria-label="Progress and settings" aria-haspopup="dialog" aria-controls="progress">•••</button>
     </header>
     <p id="status" role="status" hidden></p>
     <section id="menu-view" aria-labelledby="menu-title">
@@ -45,66 +46,6 @@ layout: none
         </div>
       </div>
       <p class="app-update">Last app update · <time datetime="{{ site.time | date_to_xmlschema }}">{{ site.time | date: "%Y-%m-%d %H:%M:%S" }} JST</time></p>
-    </section>
-    <section id="settings-view" aria-labelledby="settings-title" hidden>
-      <div class="view-bar"><button class="quiet return-menu" type="button">Main menu</button></div>
-      <div class="card">
-        <h2 id="settings-title" tabindex="-1">Settings</h2>
-        <section class="settings-group">
-          <h3>Vocabulary Settings</h3>
-          <p>No available settings</p>
-        </section>
-        <section class="settings-group">
-          <h3>Kanji Settings</h3>
-          <label for="writing-word-mode">Words per kanji in the writing quiz</label>
-          <select id="writing-word-mode">
-            <option value="primary">Primary Term Only</option>
-            <option value="multiple">Multiple Common Terms</option>
-          </select>
-          <label for="reading-mode">Readings per question</label>
-          <select id="reading-mode" aria-describedby="pair-note">
-            <option value="single">One reading</option>
-            <option value="paired">Paired 訓読み and 音読み</option>
-          </select>
-          <p id="pair-note" hidden>Write the shared kanji once. If no matching pair is available, you’ll see one word.</p>
-          <label id="frequency-setting" hidden>Additional word frequency limit
-            <select id="writing-frequency"></select>
-          </label>
-          <button type="button" class="quiet" id="most-frequent">Set All to Most Frequent Terms</button>
-          <p id="writing-mode-status" role="status" hidden></p>
-        </section>
-        <section class="settings-group">
-          <h3>Grammar Settings</h3>
-          <p>No available settings</p>
-        </section>
-        <section class="settings-group">
-          <h3>Pronunciation Settings</h3>
-          <p>No available settings</p>
-        </section>
-      </div>
-      <div class="card" style="margin-top:1rem">
-        <h3>Email backup</h3>
-        <p>Share two files covering Kanji progress, writing settings, feedback and Vocabulary progress. Choose your mail app, check the recipient and send.</p>
-        <label for="backup-email">Email address (optional)</label>
-        <input id="backup-email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false"
-          style="display:block;width:100%;box-sizing:border-box;padding:.75rem;font-size:16px;margin:.5rem 0">
-        <label><input id="remember-email" type="checkbox"> Remember in this browser only</label>
-        <p>Uncheck to forget. Your address stays out of both files. Use Copy address to paste it into the To field.</p>
-        <div class="backup">
-          <button type="button" id="copy-email">Copy address</button>
-          <button type="button" class="primary" id="share-backup">Share backup</button>
-        </div>
-        <p id="email-status" role="status" hidden></p>
-        <details id="manual-email">
-          <summary>Attach files manually</summary>
-          <p>Download both files, then open a draft addressed to the email above. Attach both downloads before sending.</p>
-          <div class="backup">
-            <button type="button" id="download-kanji">Download Kanji</button>
-            <button type="button" id="download-vocab">Download Vocabulary</button>
-            <button type="button" id="email-draft">Open email draft</button>
-          </div>
-        </details>
-      </div>
     </section>
     <section id="kids-view" aria-labelledby="kids-title" hidden>
       <div class="view-bar"><button class="quiet return-menu">Main menu</button></div>
@@ -219,21 +160,11 @@ layout: none
     </section>
     <dialog id="plan-dialog" aria-labelledby="plan-title"><form method="dialog" class="dialog-header"><h2 id="plan-title"></h2><button class="quiet">Close</button></form><ul id="plan-items"></ul></dialog>
     <section id="study-view" aria-label="Study" hidden>
-      <details id="study-controls" class="study-disclosure">
-        <summary>Progress &amp; navigation</summary>
-        <div class="study-controls-content">
-          <div class="view-bar">
-            <button class="quiet" data-section="Kanji" type="button">Back to Kanji</button>
-            <button id="skip-word" class="quiet" type="button" hidden>Skip</button>
-            <button id="open-feedback" class="quiet" type="button">Feedback</button>
-          </div>
-          <div class="stats" aria-label="Study progress">
-            <div><strong id="due">0</strong><span>Due</span></div>
-            <div><strong id="today" title="Kanji tested today">0</strong><span>Tested</span></div>
-            <div><strong id="advancements" title="Net advancements today">0</strong><span>Advancements</span></div>
-          </div>
-        </div>
-      </details>
+      <nav class="study-actions" aria-label="Study actions">
+        <button class="quiet" data-section="Kanji" type="button">Back to Kanji</button>
+        <button id="skip-word" class="quiet" type="button" hidden>Skip</button>
+        <button id="open-feedback" class="quiet" type="button">Feedback</button>
+      </nav>
       <section class="card" aria-label="Vocabulary prompt">
         <h2 id="reading" lang="ja" tabindex="-1"></h2>
         <div id="word-answer" class="word-answer" lang="ja" tabindex="-1" hidden></div>
@@ -372,6 +303,7 @@ layout: none
           <li>Added confirmation before vocabulary backup merges and reorganized progress and backup tools.</li>
           <li>Grouped settings by subject and enlarged the writing quiz menus for easier use on phones.</li>
           <li>Added optional paired 訓読み and 音読み clues for a single kanji writing question.</li>
+          <li>Moved daily counts into Progress, grouped Progress and Settings under ••• and simplified the study controls.</li>
         </ul>
       </div>
     </section>
@@ -443,50 +375,118 @@ layout: none
       </div>
     </div>
   </dialog>
-  <dialog id="progress" aria-labelledby="progress-title">
-    <form method="dialog" class="dialog-header">
-      <h2 id="progress-title">Progress</h2>
-      <button class="quiet" value="close">Close</button>
-    </form>
-    <div class="progress-tabs" role="tablist" aria-label="Progress">
-      <button id="grades-tab" role="tab" aria-controls="grades-panel" aria-selected="true">By grade</button>
-      <button id="forecast-tab" role="tab" aria-controls="forecast-panel" aria-selected="false" tabindex="-1">Forecast</button>
-    </div>
-    <div id="grades-panel" role="tabpanel" aria-labelledby="grades-tab">
-      <p id="coverage"></p>
-      <h3>Progress by grade</h3>
-      <div id="grade-progress"></div>
-      <h3>Progress backup</h3>
-      <div class="backup">
-        <button id="export" type="button">Export backup</button>
-        <button id="import" type="button">Import backup</button>
-        <input id="backup-file" type="file" accept=".json,application/json" hidden>
+  <dialog id="progress" aria-label="Progress and settings">
+    <div class="dashboard-header">
+      <div class="dashboard-tabs" role="tablist" aria-label="Progress and settings">
+        <button id="progress-tab" role="tab" aria-controls="progress-panel" aria-selected="true">Progress</button>
+        <button id="settings-tab" role="tab" aria-controls="settings-view" aria-selected="false" tabindex="-1">Settings</button>
       </div>
-      <p id="backup-status" role="status"></p>
-      <button class="quiet return-menu progress-return" type="button">Return to Menu</button>
+      <form method="dialog"><button aria-label="Close" class="quiet">×</button></form>
     </div>
-    <div id="forecast-panel" role="tabpanel" aria-labelledby="forecast-tab" hidden>
-      <div class="forecast-muted">Daily average · Last 30 days</div>
-      <strong id="daily-total"></strong>
-      <div id="daily-split"></div>
-      <div id="daily-pace" class="forecast-muted"></div>
-      <h3>What if?</h3>
-      <label>Net levels/day <input id="forecast-rate" type="number" inputmode="decimal" min="0.01" step="0.01" required value="50"></label>
-      <div id="rate-options">
-        <button>25</button><button>50</button><button>75</button><button>100</button><button>150</button>
+    <section class="dashboard-panel" id="progress-panel" role="tabpanel" aria-labelledby="progress-tab">
+      <h2>Today’s Progress</h2>
+      <div class="stats" aria-label="Study progress">
+        <div><strong id="due">0</strong><span>Due</span></div>
+        <div><strong id="today" title="Kanji tested today">0</strong><span>Tested</span></div>
+        <div><strong id="advancements" title="Net advancements today">0</strong><span>Advancements</span></div>
       </div>
-      <table aria-label="Estimated time by grade">
-        <thead><tr><th>Grade</th><th>Current pace</th><th id="rate-heading"></th></tr></thead>
-        <tbody id="forecast-rows"></tbody>
-        <tfoot aria-live="polite"><tr><th>Finish</th><td id="current-finish"></td><td id="rate-finish"></td></tr></tfoot>
-      </table>
-      <h3>Goal</h3>
-      <label>Months <input id="goal-months" type="number" inputmode="numeric" min="1" step="1" required value="12"></label>
-      <div aria-live="polite">
-        <div class="goal-line">Net levels/day <strong id="goal-rate"></strong></div>
-        <div class="goal-line">Finish <strong id="goal-finish"></strong></div>
+      <h2>Overall Progress</h2>
+      <div class="progress-tabs" role="tablist" aria-label="Overall progress">
+        <button id="grades-tab" role="tab" aria-controls="grades-panel" aria-selected="true">By grade</button>
+        <button id="forecast-tab" role="tab" aria-controls="forecast-panel" aria-selected="false" tabindex="-1">Forecast</button>
       </div>
-    </div>
+      <div id="grades-panel" role="tabpanel" aria-labelledby="grades-tab">
+        <p id="coverage"></p>
+        <div id="grade-progress"></div>
+        <h3>Progress backup</h3>
+        <div class="backup">
+          <button id="export" type="button">Export backup</button>
+          <button id="import" type="button">Import backup</button>
+          <input id="backup-file" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p id="backup-status" role="status"></p>
+      </div>
+      <div id="forecast-panel" role="tabpanel" aria-labelledby="forecast-tab" hidden>
+        <div class="forecast-muted">Daily average · Last 30 days</div>
+        <strong id="daily-total"></strong>
+        <div id="daily-split"></div>
+        <div id="daily-pace" class="forecast-muted"></div>
+        <h3>What if?</h3>
+        <label>Net levels/day <input id="forecast-rate" type="number" inputmode="decimal" min="0.01" step="0.01" required value="50"></label>
+        <div id="rate-options">
+          <button>25</button><button>50</button><button>75</button><button>100</button><button>150</button>
+        </div>
+        <table aria-label="Estimated time by grade">
+          <thead><tr><th>Grade</th><th>Current pace</th><th id="rate-heading"></th></tr></thead>
+          <tbody id="forecast-rows"></tbody>
+          <tfoot aria-live="polite"><tr><th>Finish</th><td id="current-finish"></td><td id="rate-finish"></td></tr></tfoot>
+        </table>
+        <h3>Goal</h3>
+        <label>Months <input id="goal-months" type="number" inputmode="numeric" min="1" step="1" required value="12"></label>
+        <div aria-live="polite">
+          <div class="goal-line">Net levels/day <strong id="goal-rate"></strong></div>
+          <div class="goal-line">Finish <strong id="goal-finish"></strong></div>
+        </div>
+      </div>
+    </section>
+    <section class="dashboard-panel" id="settings-view" role="tabpanel" aria-labelledby="settings-tab" hidden>
+      <div class="subject-settings">
+        <section class="settings-group">
+          <h3>Vocabulary Settings</h3>
+          <p>No available settings</p>
+        </section>
+        <section class="settings-group">
+          <h3>Kanji Settings</h3>
+          <label for="writing-word-mode">Words per kanji in the writing quiz</label>
+          <select id="writing-word-mode">
+            <option value="primary">Primary Term Only</option>
+            <option value="multiple">Multiple Common Terms</option>
+          </select>
+          <label for="reading-mode">Readings per question</label>
+          <select id="reading-mode" aria-describedby="pair-note">
+            <option value="single">One reading</option>
+            <option value="paired">Paired 訓読み and 音読み</option>
+          </select>
+          <p id="pair-note" hidden>Write the shared kanji once. If no matching pair is available, you’ll see one word.</p>
+          <label id="frequency-setting" hidden>Additional word frequency limit
+            <select id="writing-frequency"></select>
+          </label>
+          <button type="button" class="quiet" id="most-frequent">Set All to Most Frequent Terms</button>
+          <p id="writing-mode-status" role="status" hidden></p>
+        </section>
+        <section class="settings-group">
+          <h3>Grammar Settings</h3>
+          <p>No available settings</p>
+        </section>
+        <section class="settings-group">
+          <h3>Pronunciation Settings</h3>
+          <p>No available settings</p>
+        </section>
+      </div>
+      <div class="card" style="margin-top:1rem">
+        <h3>Email backup</h3>
+        <p>Share two files covering Kanji progress, writing settings, feedback and Vocabulary progress. Choose your mail app, check the recipient and send.</p>
+        <label for="backup-email">Email address (optional)</label>
+        <input id="backup-email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false"
+          style="display:block;width:100%;box-sizing:border-box;padding:.75rem;font-size:16px;margin:.5rem 0">
+        <label><input id="remember-email" type="checkbox"> Remember in this browser only</label>
+        <p>Uncheck to forget. Your address stays out of both files. Use Copy address to paste it into the To field.</p>
+        <div class="backup">
+          <button type="button" id="copy-email">Copy address</button>
+          <button type="button" class="primary" id="share-backup">Share backup</button>
+        </div>
+        <p id="email-status" role="status" hidden></p>
+        <details id="manual-email">
+          <summary>Attach files manually</summary>
+          <p>Download both files, then open a draft addressed to the email above. Attach both downloads before sending.</p>
+          <div class="backup">
+            <button type="button" id="download-kanji">Download Kanji</button>
+            <button type="button" id="download-vocab">Download Vocabulary</button>
+            <button type="button" id="email-draft">Open email draft</button>
+          </div>
+        </details>
+      </div>
+    </section>
   </dialog>
   <dialog id="components-dialog" aria-labelledby="components-title">
     <form method="dialog" class="dialog-header">
