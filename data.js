@@ -115,11 +115,10 @@ export const words = [...authoredWordRows, ...frequencyWordRows].map(([id, spell
   const characters = [...new Set(spelling)].filter(character => curriculumGrades.has(character));
   const details = wordDetails[id] ?? {};
   const frequencyEntry = frequencyByForm.get(`${spelling}\u0000${reading}`);
-  const manualParts = spelling === '木綿' && reading === 'もめん' ? ['も', 'めん'] : null;
-  const mapped = manualParts ?? readingMappings[id] ?? details.verifiedParts ?? frequencyEntry?.[6];
+  const mapped = readingMappings[id] ?? details.verifiedParts ?? frequencyEntry?.[6];
   const readingMappingSource = readingParts ? (id.startsWith('frequency:') ? furiganaSource :
     id.startsWith('jmdict:') ? 'KANJIDIC2 alignment' : 'Manually aligned') :
-    manualParts ? 'Manually aligned' : mapped ? furiganaSource : null;
+    mapped ? furiganaSource : null;
   return { ...details, id, spelling, reading, meaning, readingParts: readingParts ?? mapped, readingMappingSource, characters,
     ...(id.startsWith('frequency:') && (readingParts ?? frequencyEntry?.[6]) ? { verifiedParts: readingParts ?? frequencyEntry[6] } : {}),
     ...((frequencyRank ?? frequencyEntry?.[0]) ? { frequencyRank: frequencyRank ?? frequencyEntry[0],
