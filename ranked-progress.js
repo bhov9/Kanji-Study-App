@@ -1,8 +1,8 @@
-import { gradeSchedule, isDue, minimumIncorrectSeparation } from './study.js';
+import { gradeSchedule, isDue, streakLevels, minimumIncorrectSeparation } from './study.js';
 
 const key = 'kanji-practice.vocabulary.ranked.v1';
 const prefix = 'kanji-practice.vocabulary.known.';
-const knownState = { memorized: true, correctStreak: 0, due: null };
+const memorizedState = previous => ({ memorized: true, correctStreak: previous?.correctStreak ?? 0, due: null });
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const validTime = n => Number.isSafeInteger(n) && n >= 0 && n <= 8.64e15;
 
@@ -28,7 +28,7 @@ export function gradeCard(states, id, grade, now = Date.now()) {
     }
   }
   if (grade === 'memorized') {
-    states[id] = { ...knownState, correctStreak: states[id]?.correctStreak ?? 0 };
+    states[id] = memorizedState(states[id]);
   } else {
     states[id] = { ...gradeSchedule(states[id], grade, now), memorized: false };
     if (grade === 'incorrect') states[id].since = [];
@@ -49,7 +49,7 @@ export function vocabularyProgress(cards, legacyWords, storage) {
   function validState(s) {
     if (s === null) return true; // Explicitly returned to the new-word queue.
     if (!record(s) || typeof s.memorized !== 'boolean' ||
-        !Number.isInteger(s.correctStreak) || s.correctStreak < 0 || s.correctStreak > 6) return false;
+        !Number.isInteger(s.correctStreak) || s.correctStreak < 0 || s.correctStreak > streakLevels) return false;
     if (s.memorized) return s.due === null && s.since === undefined;
     if (s.lastGrade === 'correct') return s.correctStreak > 0 && validTime(s.due) && s.since === undefined;
     if (s.lastGrade !== 'incorrect' || s.correctStreak !== 0) return false;
@@ -77,7 +77,7 @@ export function vocabularyProgress(cards, legacyWords, storage) {
     }
     for (const [id, learned] of Object.entries(data.legacy)) {
       const alias = aliases.get(id);
-      if (alias && learned && !Object.hasOwn(data.states, alias)) data.states[alias] = { ...knownState };
+      if (alias && learned && !Object.hasOwn(data.states, alias)) data.states[alias] = memorizedState();
     }
     return data;
   }
@@ -97,7 +97,13 @@ export function vocabularyProgress(cards, legacyWords, storage) {
   function setLegacy(data, id, learned) {
     data.legacy[id] = learned;
     const alias = aliases.get(id);
-    if (alias) data.states[alias] = learned ? { ...knownState } : null;
+    if (!alias) return;
+    const state = data.states[alias];
+    if (learned) {
+      data.states[alias] = memorizedState(state);
+    } else if (state?.memorized || !state) {
+      data.states[alias] = null;
+    }
   }
   function restore(saved) {
     if (saved?.type !== 'kanji-practice.vocabulary' || !Array.isArray(saved.known) ||

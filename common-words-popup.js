@@ -1,3 +1,4 @@
+import { rubyWord, alignedParts } from './word-furigana.js';
 import { commonTerms, editTerm, legacyPreferences, primaryTerm, termState } from './writing-preferences.js';
 
 function readingVariants(reading) {
@@ -18,7 +19,7 @@ function classifyReading(character, spelling, reading, parts, reference) {
   });
   const on = (reference?.on ?? []).map(normalized).filter(Boolean);
   let observed = [];
-  if (Array.isArray(parts) && parts.length === chars.length && parts.join('') === reading) {
+  if (alignedParts({ spelling, reading, readingParts: parts })) {
     observed = positions.map(i => parts[i]).filter(Boolean);
   } else if (chars.filter(c => /\p{Script=Han}/u.test(c)).length === 1 && positions.length === 1) {
     const i = positions[0], prefix = chars.slice(0,i).join(''), suffix = chars.slice(i+1).join('');
@@ -39,18 +40,6 @@ function makeElement(tag, text, className) {
   if(text) el.textContent=text;
   if(className) el.className=className;
   return el;
-}
-
-function makeRuby(spelling, reading, parts) {
-  const word=makeElement('span','','common-words-japanese');
-  word.lang='ja';
-  const chars=[...spelling];
-  const ruby=(base,rt)=>{const el=makeElement('ruby');el.append(document.createTextNode(base),makeElement('rt',rt));return el;};
-  if(!Array.isArray(parts)||parts.length!==chars.length||parts.join('')!==reading){
-    word.append(ruby(spelling,reading));return word;
-  }
-  chars.forEach((c,i)=>word.append(/\p{Script=Han}/u.test(c)?ruby(c,parts[i]):document.createTextNode(c)));
-  return word;
 }
 
 export function openCommonWords(character, reference, getPreferences, savePreferences) {
@@ -152,7 +141,7 @@ export function openCommonWords(character, reference, getPreferences, savePrefer
       const note = makeElement('small');
       if (frequencyRank) translation.append(makeElement('small', `Rank ${frequencyRank.toLocaleString()}`));
       translation.append(note);
-      row.append(makeRuby(spelling, reading, readingParts), translation);
+      row.append(rubyWord(spelling, reading, readingParts, 'common-words-japanese'), translation);
       row.onclick = () => select(word);
       row.onkeydown = event => {
         if (mode && ['Enter', ' '].includes(event.key)) {

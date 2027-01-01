@@ -1,3 +1,6 @@
+import { setupForecast } from './forecast.js';
+import { showView } from './navigation.js';
+import { downloadBackup } from './backup.js';
 import { setupHiragana } from './kids/hiragana/board.js';
 import { setupVocabulary } from './vocabulary.js';
 import { sectionPlans } from './section-plans.js';
@@ -18,7 +21,7 @@ import { appendDictionaryReadings } from './dictionary-readings.js';
 import { setupProgressEditor } from './progress-editor.js';
 import {
   applyMemorization, chooseWord, freshProgress, isDue, lastGradeLabel, markMemorized, minimumIncorrectSeparation,
-  parseProgress, advancementStats, progressForecast, streakLevels, reactivate, startOfDay, submitWord, unlockedGrade, skipWord,
+  parseProgress, advancementStats, streakLevels, reactivate, startOfDay, submitWord, unlockedGrade, skipWord,
 } from './study.js';
 
 const byId = id => document.getElementById(id);
@@ -150,7 +153,7 @@ function showWord(focus = false) {
   }
   handwriting.reset(current?.targets ?? []);
   byId('show-answer').hidden = !current;
-  byId('skip-word').hidden = !current;
+  byId('skip-word').hidden = !current || Boolean(current.spacingRelaxed);
   byId('skip-word').disabled = !current;
   byId('check-reviews').hidden = Boolean(current || !storageReadable);
   const reading = byId('reading');
@@ -191,25 +194,16 @@ function navigate(nextView) {
     for (const area of practiceAreas.values()) area.selectWrite();
   }
   view = nextView;
-  for (const name of ['menu', 'section', 'study', 'browser', 'history', 'sources', 'feedback', 'kids', 'hiragana', 'settings']) byId(`${name}-view`).hidden = name !== view;
-  window.scrollTo(0, 0);
+  showView(view);
   updateStats();
-  if (view === 'menu') byId('menu-title').focus({ preventScroll: true });
   if (view === 'study') {
     byId('study-controls').open = false;
     if (!selections.size && !handwriting.hasDraft()) showWord(true);
     else byId(byId('answer').hidden ? 'reading' : 'word-answer').focus();
   }
   if (view === 'hiragana') hiragana.open();
-  if (view === 'kids' || view === 'hiragana') byId(view + '-title').focus({ preventScroll: true });
   if (view === 'browser') browser.open();
-  if (view === 'settings') byId('settings-title').focus({ preventScroll: true });
-  if (view === 'history') byId('history-title').focus({ preventScroll: true });
-  if (view === 'sources') byId('sources-title').focus({ preventScroll: true });
-  if (view === 'feedback') {
-    renderFeedbackSummary();
-    byId('feedback-title').focus({ preventScroll: true });
-  }
+  if (view === 'feedback') renderFeedbackSummary();
 }
 
 function refreshAfterStatusChange(character) {
@@ -527,108 +521,7 @@ function renderGradeProgress() {
   }));
 }
 
-// Progress dialog — scenario inputs never write to saved progress.
-const forecastMonth = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' });
-const progressTabs = [...document.querySelectorAll('.progress-tabs button')];
-let forecast;
-
-function selectProgressTab(selected) {
-  for (const tab of progressTabs) {
-    const active = tab === selected;
-    tab.tabIndex = active ? 0 : -1;
-    tab.setAttribute('aria-selected', String(active));
-    byId(tab.getAttribute('aria-controls')).hidden = !active;
-  }
-  byId('progress').scrollTop = 0;
-  if (selected === byId('forecast-tab')) renderForecast();
-}
-
-for (const tab of progressTabs) {
-  tab.onclick = () => selectProgressTab(tab);
-  tab.onkeydown = event => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const index = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - progressTabs.indexOf(tab);
-    progressTabs[index].focus();
-    selectProgressTab(progressTabs[index]);
-  };
-}
-
-function forecastInput(id) {
-  const input = byId(id);
-  return input.validity.valid && Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : null;
-}
-
-function timeLeft(days) {
-  if (days === null) return '—';
-  if (!days) return 'Ready';
-  if (days > 36500) return '100+ years';
-  const [unit, length] = days < 14 ? ['day', 1] : days < 60 ? ['week', 7] :
-    days < 730 ? ['month', 30.44] : ['year', 365.25];
-  const amount = length > 365 ? Math.round(days / length * 10) / 10 : Math.round(days / length);
-  return amount + ' ' + unit + (amount === 1 ? '' : 's');
-}
-
-function renderComparison() {
-  const rate = forecastInput('forecast-rate');
-  for (const button of byId('rate-options').children) {
-    button.setAttribute('aria-pressed', String(rate === Number(button.textContent)));
-  }
-  byId('rate-heading').textContent = rate ? rate + '/day' : '—';
-  const rows = forecast.grades.map(grade => {
-    const row = node('tr', '');
-    row.append(node('th', grade.label));
-    for (const days of [grade.finish(forecast.pace), grade.finish(rate)]) {
-      const cell = node('td', grade.complete ? '✓' : timeLeft(days));
-      if (grade.complete) cell.setAttribute('aria-label', 'Complete');
-      row.append(cell);
-    }
-    return row;
-  });
-  byId('forecast-rows').replaceChildren(...rows);
-  const last = forecast.grades.at(-1);
-  function finishDate(days) {
-    if (days === null || days > 36500) return timeLeft(days);
-    const date = new Date(forecast.now);
-    date.setDate(date.getDate() + days);
-    return forecastMonth.format(date);
-  }
-  byId('current-finish').textContent = finishDate(last.finish(forecast.pace));
-  byId('rate-finish').textContent = rate ? finishDate(last.finish(rate)) : '—';
-}
-
-function renderGoal() {
-  const months = forecastInput('goal-months');
-  const date = new Date(forecast.now);
-  const originalDay = date.getDate();
-  date.setMonth(date.getMonth() + months + 1, 0);
-  date.setDate(Math.min(originalDay, date.getDate()));
-  const valid = months && Number.isFinite(date.getTime());
-  const days = Math.round((date - forecast.now) / 86400000);
-  const required = valid ? forecast.grades.at(-1).required(days) : null;
-  byId('goal-rate').textContent = valid ? (required ?? 'Too soon') : '—';
-  byId('goal-finish').textContent = required === null ? '—' : forecastMonth.format(date);
-}
-
-function renderForecast() {
-  forecast = progressForecast(progress);
-  const { gained, lost, learned, pace } = forecast;
-  const average = value => Number(value.toFixed(2)).toString();
-  byId('daily-total').textContent = average(pace) + ' net levels/day';
-  byId('daily-split').textContent = average(gained) + ' gained · ' + average(lost) + ' lost';
-  byId('daily-pace').textContent = average(learned) + ' memorized/day';
-  renderComparison();
-  renderGoal();
-}
-
-byId('forecast-rate').oninput = renderComparison;
-byId('goal-months').oninput = renderGoal;
-for (const button of byId('rate-options').children) {
-  button.onclick = () => {
-    byId('forecast-rate').value = button.textContent;
-    renderComparison();
-  };
-}
+const { selectProgressTab, renderForecast } = setupForecast(byId, node, () => progress);
 
 byId('open-progress').addEventListener('click', () => {
   selectProgressTab(byId('grades-tab'));
@@ -645,17 +538,6 @@ function kanjiFile() {
   const backup = { ...progress, feedback: readFeedback() };
   return new File([JSON.stringify(backup, null, 2)],
     `kanji-practice-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
-}
-
-function downloadBackup(file) {
-  const url = URL.createObjectURL(file);
-  const link = node('a', '');
-  link.href = url;
-  link.download = file.name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 byId('export').onclick = () => {
@@ -753,7 +635,7 @@ byId('backup-file').addEventListener('change', async event => {
       : progress.writingPreferences ?? normalizePreferences();
     const target = 'progress' + (entries === undefined ? '' : ' and feedback') +
       (hasPreferences ? ' and writing settings' : '');
-    if (!confirm(`Replace the ${target} on this device with this backup?`)) return;
+    if (!confirm(`Replace the ${target} on this device with this backup? Existing records in those categories will be overwritten.`)) return;
     if (!await save(backup, entries)) {
       message('backup-status', 'The backup could not be saved.');
       return;

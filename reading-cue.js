@@ -1,17 +1,15 @@
+import { alignedParts } from './word-furigana.js';
+
 export function readingCue(word, targets) {
   const spelling = [...word.spelling];
   const tested = new Set(targets);
   const { reading, readingParts } = word;
-  const mapped = Array.isArray(readingParts) && readingParts.length === spelling.length &&
-    readingParts.every(part => typeof part === 'string' && part.length > 0) &&
-    readingParts.join('') === reading;
-  if (!mapped) {
-    const kanji = spelling.filter(character => /\p{Script=Han}/u.test(character));
-    const positions = kanji.flatMap((character, index) => tested.has(character) ? [index + 1] : []);
+  if (!alignedParts(word)) {
+    const positions = spelling.map(c => tested.has(c) ? '●' : /\p{Script=Han}/u.test(c) ? '○' : c);
     const complete = spelling.every(character => tested.has(character));
     return {
       parts: [{ text: reading, tested: complete }],
-      hint: !complete && positions.length ? `Write kanji ${positions.join(' and ')} of ${kanji.length}.` : '',
+      hint: !complete && positions.includes('●') ? positions.join(' ') : '',
     };
   }
   const parts = [];

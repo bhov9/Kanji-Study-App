@@ -23,7 +23,7 @@ test('okurigana stays plain and nonadjacent tested kanji stay separate', () => {
 test('ambiguous and malformed boundaries fall back to positions without kanji', () => {
   const today = { spelling: '今日', reading: 'きょう' };
   assert.deepEqual(readingCue(today, ['日']), {
-    parts: [{ text: 'きょう', tested: false }], hint: 'Write kanji 2 of 2.',
+    parts: [{ text: 'きょう', tested: false }], hint: '○ ●',
   });
   assert.deepEqual(underlined(today, ['今', '日']), ['きょう']);
   assert.deepEqual(underlined({ ...today, readingParts: ['こん', 'にち'] }, ['今']), []);

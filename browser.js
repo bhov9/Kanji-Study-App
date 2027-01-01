@@ -1,8 +1,9 @@
+import { rubyWord } from './word-furigana.js';
 import { createStrokeOrder } from './stroke-order.js';
 import { commonCompounds } from './dictionary-compounds.js';
 import { frequentVocabulary, frequentVocabularyByKanji } from './kanji-vocabulary.js';
 import { groups, curriculumGrades } from './curriculum.js';
-import { kanjiNotes, words, writingPriority } from './data.js';
+import { kanjiNotes, words, writingPriority, rankedWords } from './data.js';
 import { kanjiReference } from './kanji-reference.js';
 import { appendDictionaryReadings } from './dictionary-readings.js';
 import { characterFeedback } from './feedback.js';
@@ -31,28 +32,6 @@ function element(tag, text, className) {
   node.textContent = text;
   if (className) node.className = className;
   return node;
-}
-
-function vocabularyRuby(spelling, reading, parts) {
-  const word = element('span', '', 'ranked-word');
-  word.lang = 'ja';
-  const characters = [...spelling];
-  if (!parts || parts.length !== characters.length) {
-    const ruby = document.createElement('ruby');
-    ruby.append(document.createTextNode(spelling), element('rt', reading));
-    word.append(ruby);
-    return word;
-  }
-  characters.forEach((character, index) => {
-    if (/\p{Script=Han}/u.test(character)) {
-      const ruby = document.createElement('ruby');
-      ruby.append(document.createTextNode(character), element('rt', parts[index]));
-      word.append(ruby);
-    } else {
-      word.append(document.createTextNode(character));
-    }
-  });
-  return word;
 }
 
 function statusLabel(status, text) {
@@ -196,9 +175,9 @@ export function setupKanjiBrowser(getProgress, canEdit, setMemorized, studyVocab
     if (frequent?.length) {
       const items = element('ol', '', 'vocabulary-examples frequency-vocabulary');
       for (const index of frequent) {
-        const [rank, perMillion, spelling, reading, meaning, , parts] = frequentVocabulary[index];
+        const [rank, perMillion, spelling, reading, meaning] = frequentVocabulary[index];
         const item = element('li', '');
-        item.append(vocabularyRuby(spelling, reading, parts), document.createTextNode(` · ${meaning}`));
+        item.append(rubyWord(spelling, reading, rankedWords[index].readingParts, 'ranked-word'), document.createTextNode(` · ${meaning}`));
         item.lang = 'ja';
         item.append(element('small', `Rank ${rank.toLocaleString()} · ${perMillion.toLocaleString()} per million words`));
         items.append(item);
@@ -210,7 +189,7 @@ export function setupKanjiBrowser(getProgress, canEdit, setMemorized, studyVocab
         studyVocabulary?.(character);
       });
       content.append(element('h3', 'Most common words'), items, practice,
-        element('p', 'Also included in Vocabulary practice. Words with reliable kanji reading splits are available in Multiple Writing practice.', 'muted'));
+        element('p', 'Also included in Vocabulary practice. Multiple Common Terms rotates words within your frequency limit.', 'muted'));
     }
     const compounds = commonCompounds[character];
     if (!frequent?.length && compounds?.length) {
@@ -226,13 +205,13 @@ export function setupKanjiBrowser(getProgress, canEdit, setMemorized, studyVocab
     const examples = vocabularyByKanji.get(character);
     if (examples) {
       const items = element('ul', '', 'vocabulary-examples');
-      for (const { spelling, reading, meaning, verifiedParts } of [...examples].sort((a,b) => writingPriority(b) - writingPriority(a))) {
+      for (const { spelling, reading, meaning, readingParts } of [...examples].sort((a,b) => writingPriority(b) - writingPriority(a))) {
         const item = element('li', '');
         const japanese = element('span', `${spelling}（${reading}）`);
         japanese.lang = 'ja';
         item.append(japanese, document.createTextNode(` · ${meaning}`));
-        if (verifiedParts && [...spelling].length > 1) {
-          item.append(element('small', [...spelling].map((c,i) => c === verifiedParts[i] ? c : c + '（' + verifiedParts[i] + '）').join(' ')));
+        if (readingParts && [...spelling].length > 1) {
+          item.append(element('small', [...spelling].map((c,i) => c === readingParts[i] ? c : c + '（' + readingParts[i] + '）').join(' ')));
         }
         items.append(item);
       }
