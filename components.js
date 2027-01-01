@@ -1,11 +1,12 @@
 // Shared offline reference for the Kanji menu and revealed answers.
 import { kanjiReference } from './kanji-reference.js';
+import { officialExamples } from './official-examples.js';
 import { groups } from './curriculum.js';
 
 const characters = groups.flatMap(group => group.characters);
 const members = new Map();
 const basics = new Set();
-const compounds = new Set();
+const compounds = new Map();
 const displayAs = { '⻖': '阝', '⻏': '阝', '⺨': '犭', '⻌': '辶' };
 const visualFamilies = ['四西匹','西酉酒','爪采受妥','護獲穫','報幸執服','告造酷','隹集誰推進','晴清情精請青','持待時詩寺',
   '未末朱木本','土士','人大入八','犬大太','日目白自','牛午','王玉主','鳥島烏','右石左','力刀','休体','口囗',
@@ -21,7 +22,10 @@ function indexParts() {
   for (const character of characters) {
     const [simple, nested] = partsOf(character);
     for (const part of simple) basics.add(part);
-    for (const part of nested) compounds.add(part);
+    for (const part of new Set(nested)) {
+      if (!compounds.has(part)) compounds.set(part, []);
+      compounds.get(part).push(character);
+    }
     for (const part of new Set([...simple, ...nested])) {
       if (!members.has(part)) members.set(part, []);
       members.get(part).push(character);
@@ -34,7 +38,35 @@ function description(key) {
   return [name || kanjiReference[key]?.meanings.slice(0, 2).join(', ') || '', note];
 }
 
-function similar(key) {
+// Compare standard readings only. Matching sounds need not share an origin.
+function standardOn(key) {
+  return [...new Set((officialExamples[key]?.examples ?? [])
+    .map(([reading]) => reading).filter(reading => /^[ァ-ヶー]+$/u.test(reading))
+    .map(reading => reading.replace(/[ァ-ヶ]/gu, kana => String.fromCharCode(kana.charCodeAt(0) - 96))))];
+}
+
+export function compoundFamilies(key) {
+  indexParts();
+  const [, nested] = partsOf(key);
+  const parts = new Set(nested);
+  if (compounds.has(key)) parts.add(key);
+  return [...parts].map(part => {
+    const family = new Set(compounds.get(part) ?? []);
+    if (kanjiReference[part]) family.add(part);
+    const sounds = new Map();
+    for (const character of family) {
+      for (const reading of standardOn(character)) {
+        if (!sounds.has(reading)) sounds.set(reading, []);
+        sounds.get(reading).push(character);
+      }
+    }
+    const shared = [...sounds].filter(([, group]) => group.length > 1)
+      .sort((a, b) => b[1].length - a[1].length);
+    return { part, family, shared };
+  });
+}
+
+export function similar(key, families = compoundFamilies(key)) {
   const scores = new Map();
   const add = (k, n) => scores.set(k, (scores.get(k) ?? 0) + n);
   for (const family of visualFamilies) {
@@ -48,7 +80,11 @@ function similar(key) {
     for (const k of matches) add(k, weight / Math.sqrt(matches.length));
   }
   scores.delete(key);
-  return [...scores.keys()].sort((a, b) => scores.get(b) - scores.get(a)).slice(0, 8);
+  const priority = new Set();
+  for (const { family } of families) for (const k of family) if (k !== key) priority.add(k);
+  const ranked = [...scores.keys()].sort((a, b) => scores.get(b) - scores.get(a));
+  const others = ranked.filter(k => !priority.has(k)).slice(0, Math.max(0, 8 - priority.size));
+  return [...priority, ...others];
 }
 
 function el(tag, text, className) {
@@ -91,6 +127,15 @@ export function openComponents(initial) {
     const row = el(selected ? 'div' : 'button', '', 'part-entry');
     const info = el('span');
     info.append(el('strong', name));
+    if (selected) {
+      const reference = kanjiReference[key];
+      for (const [label, readings] of [['音読み', reference?.on], ['訓読み', reference?.kun]]) {
+        if (!readings?.length) continue;
+        const line = el('small', label + '　' + readings.map(r => r.replaceAll('.', '')).join('、'), 'part-reading');
+        line.lang = 'ja';
+        info.append(line);
+      }
+    }
     if (note) info.append(el('small', note));
     if (!frequency && compounds.has(key)) {
       const [parts] = partsOf(key);
@@ -123,7 +168,7 @@ export function openComponents(initial) {
     function refresh() {
       const query = search.value.trim().toLowerCase();
       [...tabs.children].forEach((tab, i) => tab.setAttribute('aria-pressed', String(active === [basics, compounds][i])));
-      const sorted = [...active].sort((a, b) => members.get(b).length - members.get(a).length);
+      const sorted = [...active.keys()].sort((a, b) => members.get(b).length - members.get(a).length);
       const results = sorted.filter(k => !query || k === query || displayAs[k] === query ||
         description(k).join(' ').toLowerCase().includes(query));
       if (active.has(query)) results.unshift(...results.splice(results.indexOf(query), 1));
@@ -162,14 +207,37 @@ export function openComponents(initial) {
         page.append(el('h3', label));
         for (const k of parts) page.append(entry(k));
       }
-      const related = similar(key);
+      const families = compoundFamilies(key);
+      const related = similar(key, families);
       if (related.length) {
         page.append(el('h3', 'Similar kanji'));
+        const matches = new Map();
+        for (const { part, family, shared } of families) {
+          if (family.size < 2) continue;
+          for (const k of family) {
+            if (!matches.has(k)) matches.set(k, []);
+            matches.get(k).push(part);
+          }
+          const summary = el('div', '', 'part-sounds');
+          summary.append(el('strong', (displayAs[part] ?? part) + ' · Shared 音読み'));
+          if (!shared.length) summary.append(el('small', 'No shared standard on’yomi listed.'));
+          for (const [reading, group] of shared) {
+            const line = el('div', '', 'part-reading');
+            line.lang = 'ja';
+            line.append(el('b', reading), '　' + group.join('・'));
+            summary.append(line);
+          }
+          page.append(summary);
+        }
         const grid = el('div', '', 'part-related');
         for (const k of related) {
           const button = el('button');
           button.type = 'button';
-          button.append(glyph(k), el('small', description(k)[0]));
+          button.append(glyph(k));
+          const readings = standardOn(k);
+          if (readings.length) button.append(el('small', readings.join('・'), 'part-reading'));
+          button.append(el('small', description(k)[0]));
+          if (matches.has(k)) button.append(el('small', 'Compound: ' + matches.get(k).join('・')));
           button.onclick = () => visit(k);
           grid.append(button);
         }

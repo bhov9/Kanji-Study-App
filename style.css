@@ -606,6 +606,9 @@ dialog::backdrop { background: #292219a0; }
 .parts-body small { display: block; color: var(--muted); font-size: .84rem; font-weight: 400; }
 .part-entry > small { white-space: nowrap; font-size: .72rem; }
 .part-entry .part-form { margin-top: .2rem; font-size: 1rem; color: var(--indigo); }
+.part-sounds { margin-top: .6rem; padding: .65rem .8rem; background: var(--paper); border-radius: .4rem; overflow-wrap: anywhere; }
+.parts-body .part-reading { margin-block: .25rem; color: var(--indigo); font-size: .96rem; line-height: 1.5; }
+.part-sounds b { color: var(--crimson); }
 .part-head .part-glyph { font-size: 3.2rem; }
 .part-head { padding: 1rem 0; }
 .part-head strong { font-size: 1.15rem; }
