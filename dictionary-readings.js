@@ -1,3 +1,4 @@
+import { readingNotes } from './teaching.js';
 import { officialExamples } from './official-examples.js';
 
 export function splitKunReading(reading) {
@@ -17,8 +18,8 @@ export function appendDictionaryReadings(container, reference, headingTag, chara
   if (official) {
     field('Stroke count', String(official.strokes));
   }
-  if (character === '十') field('Recommended study order', '1. じゅう (on) · 2. と (kun)');
-  if (character === '井') field('Reading in context', '天井（てんじょう） · ショウ is voiced to じょう in this word.');
+  const note = readingNotes.get(character);
+  if (note) field(...note);
   const title = document.createElement(headingTag);
   title.textContent = 'Dictionary readings';
   container.append(title);

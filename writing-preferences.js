@@ -1,6 +1,5 @@
 import { writingWords } from './data.js';
 import { primaryWritingDeck } from './writing-deck.js';
-import { writingCueOverrides } from './writing-curriculum.js';
 
 export const limits = [5000, 10000, 15000, 20000, 30000];
 const defaults = new Map(primaryWritingDeck.map(word => [word.studyTargets[0], word]));
@@ -11,10 +10,9 @@ function compare(a, b) {
   return a.frequencyRank - b.frequencyRank || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
-// Only index complete writing prompts. readingCue handles undivided readings by kanji position.
-for (const source of writingWords) {
-  if (!Number.isInteger(source.frequencyRank) || source.frequencyRank < 1) continue;
-  const word = { ...source, ...writingCueOverrides.get(source.id) };
+// The same ranked candidates drive selection, rotation and the Common Words controls.
+for (const word of writingWords) {
+  if (!Number.isInteger(word.frequencyRank) || word.frequencyRank < 1) continue;
   if (!word.reading?.trim() || !word.meaning?.trim() || !word.spelling?.trim()) continue;
   byId.set(word.id, word);
   for (const character of new Set(word.characters)) {

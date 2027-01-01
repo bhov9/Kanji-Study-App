@@ -1,7 +1,10 @@
 # Kanji-Study-App
+
+[Project coding instructions (AGENTS.md)](AGENTS.md) · Edit History is in the app’s main menu.
+
 Japanese kanji writing practice
 
-An offline Japanese study app with Vocabulary, Kanji, Grammar and Pronunciation sections. The Kanji browser covers all 2,136 Jōyō kanji. Its details show up to 15 matched high-frequency words per kanji, ordered by Shiberu's 2026 blended frequency rank. Those matched words are also included in Vocabulary practice; entries with a verified character-aligned reading can appear in Multiple Writing practice. Section plans live in `section-plans.js`. Vocabulary recall records known words by stable word ID in its own local storage namespace. In study mode, write the word from its hiragana and English cue, reveal the spelling, then grade each new or due kanji. A kanji shares one review schedule across all words. The history also records the word shown at each review.
+An offline Japanese study app with Vocabulary, Kanji, Grammar and Pronunciation sections. The Kanji browser covers all 2,136 Jōyō kanji. Its details show up to 15 matched high-frequency words per kanji, ordered by Shiberu's 2026 blended frequency rank. Those matched words are also included in Vocabulary practice; Multiple Common Terms rotates eligible ranked words within the selected frequency limit. Section plans live in `section-plans.js`. Vocabulary recall records known words by stable word ID in its own local storage namespace. In study mode, write the word from its hiragana and English cue, reveal the spelling, then grade each new or due kanji. A kanji shares one review schedule across all words. The history also records the word shown at each review.
 
 ## Offline dictionary
 
@@ -61,7 +64,7 @@ See [Sources and license notices](THIRD-PARTY-NOTICES.md) for the bundled assets
 - [EDRDG JMdict dictionary project](https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html)
 - [KanjiVG structure reference](https://kanjivg.tagaini.net/)
 
-The ranked kanji vocabulary is built from the 2026 Shiberu Japanese Word Frequency List, matched to common written forms and English senses in the pinned JMdict dictionary. To reproduce it, download the pinned [JmdictFurigana JSON release](https://github.com/Doublevil/JmdictFurigana/releases/download/2.3.1%2B2026-10-25/JmdictFurigana.json) and run `python scripts/build_kanji_vocabulary.py frequency/ja-frequency-2026.tsv PATH_TO_JmdictFurigana.json`. The script checks the source hashes. It writes `kanji-vocabulary.js`; entries without a unique character-level reading split are retained in the ranked list and Vocabulary practice but are not used as segmented writing prompts. See `frequency/README.txt` and [Sources and license notices](THIRD-PARTY-NOTICES.md) for methodology and attribution.
+The ranked kanji vocabulary is built from the 2026 Shiberu Japanese Word Frequency List, matched to common written forms and English senses in the pinned JMdict dictionary. To reproduce it, download the pinned [JmdictFurigana JSON release](https://github.com/Doublevil/JmdictFurigana/releases/download/2.3.1%2B2026-10-25/JmdictFurigana.json) and run `python scripts/build_kanji_vocabulary.py frequency/ja-frequency-2026.tsv PATH_TO_JmdictFurigana.json`. The script checks the source hashes. It writes `kanji-vocabulary.js`; the shared reading table supplements missing splits. Indivisible readings use a position marker in writing practice. See `frequency/README.txt` and [Sources and license notices](THIRD-PARTY-NOTICES.md) for methodology and attribution.
 
 The 2,136 extracted character entries from the Agency for Cultural Affairs PDF match the Unicode cross-reference. The first six groups follow the official MEXT appendix. It lists both 埼 and 崎 in Grade 4, a distinction corrected from the NIER HTML transcription.
 
@@ -77,7 +80,7 @@ The supplemental deck in `grade-vocabulary.js` gives every curriculum character 
 
 See [linguistic review exports](linguistic-review/README.md) for the current deck, reading mappings, and selection logic.
 
-Study prompts underline the kana belonging to the tested kanji. When adding vocabulary, the optional fifth field holds reading parts in written character order, including any kana. Use an ordinal hint by omitting the mapping when boundaries are ambiguous.
+Study prompts underline the kana belonging to the tested kanji. When adding vocabulary, the optional fifth field holds reading parts in written character order, including any kana. Store reviewed splits in reviewedReadings in reading-mappings.js. For indivisible readings, leave the split absent. A filled circle indicates the tested kanji and hollow circles show its neighbors.
 
 After revealing the answer, each tested kanji has a Stroke Order panel. The PWA caches the complete curriculum’s KanjiVG path data in 32 small bundles (about 1.9 MB total before compression). A panel reads only the bundle for its character. See the [source and license notice](stroke-data/README.md) or regenerate the bundles with `python scripts/import_kanjivg.py PATH_TO_KANJIVG_CHECKOUT`.
 

@@ -1,6 +1,7 @@
+import { downloadBackup } from './backup.js';
 import { setupDictionary } from './dictionary.js';
-import { words } from './data.js';
-import { frequentVocabulary, frequentVocabularyByKanji } from './kanji-vocabulary.js';
+import { words, rankedWords } from './data.js';
+import { frequentVocabularyByKanji } from './kanji-vocabulary.js';
 import { exampleFor } from './examples.js';
 
 const byId = id => document.getElementById(id);
@@ -22,7 +23,7 @@ function details(word, container) {
     }
     container.append(senses);
   }
-  const parts = word.verifiedParts ?? word.readingParts;
+  const parts = word.readingParts;
   if (parts) {
     container.append(element('p', [...word.spelling].map((c,i) =>
       c === parts[i] ? c : c + '（' + parts[i] + '）').join(' ')));
@@ -120,10 +121,7 @@ export function setupVocabulary(openKanji) {
     } catch { failure(); return; }
     byId('vocab-coverage').hidden = false;
     counts();
-    const selected = (frequentVocabularyByKanji[character] ?? []).map(index => {
-      const [, , spelling, reading] = frequentVocabulary[index];
-      return words.find(word => word.spelling === spelling && word.reading === reading);
-    }).filter(Boolean);
+    const selected = (frequentVocabularyByKanji[character] ?? []).map(index => rankedWords[index]).filter(Boolean);
     startStudy(selected, Math.min(15, selected.length));
   }
   byId('vocab-reveal').onclick = () => {
@@ -152,14 +150,7 @@ export function setupVocabulary(openKanji) {
   byId('vocab-export').onclick = async () => {
     let file;
     try { file = await vocabularyFile(); } catch { failure(); return; }
-    const url = URL.createObjectURL(file);
-    const a = element('a', '');
-    a.href = url;
-    a.download = 'vocabulary-known.json';
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    downloadBackup(file);
   };
   byId('vocab-import').onclick = () => byId('vocab-file').click();
   byId('vocab-file').onchange = async event => {
@@ -169,8 +160,9 @@ export function setupVocabulary(openKanji) {
     try {
       const saved = JSON.parse(await file.text());
       const {store} = await course();
+      if (!confirm('Merge this vocabulary backup? Imported grades and known words replace matching records. Other progress stays on this device.')) return;
       await store.restore(saved);
-      byId('vocab-status').textContent = 'Imported vocabulary progress.';
+      byId('vocab-status').textContent = 'Merged vocabulary progress.';
     } catch { byId('vocab-status').textContent = 'Could not import known words. Check the backup and device storage.'; }
     browse();
   };

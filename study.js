@@ -70,6 +70,38 @@ export function unlockedGrade(characters) {
 
 const studyTargetsFor = word => word.studyTargets ?? word.characters;
 
+// Relax spacing only when no ordinary review can ever unlock the queue.
+// A partial deck must not bypass spacing for the rest of the grade.
+function blockedPrompt(words, progress, now, deferred) {
+  const { characters } = progress;
+  if (Object.values(characters).some(state => !state.memorized && state.due > now)) return null;
+  const grade = unlockedGrade(characters);
+  if (groups[grade - 1].characters.some(c => !characters[c] && !deferred.has(c))) return null;
+  const byTarget = new Map();
+  for (const word of words) {
+    for (const c of studyTargetsFor(word)) byTarget.set(c, word);
+  }
+  const available = c => byTarget.has(c) && (characters[c]
+    ? isDue(characters[c], now) || waitingForRetry(characters[c])
+    : curriculumGrades.get(c) === grade);
+  let target = [...deferred].find(available);
+  if (!target) {
+    const missed = new Set();
+    for (const review of progress.reviews) {
+      if (review.practice || !waitingForRetry(characters[review.character])) continue;
+      missed.delete(review.character);
+      missed.add(review.character);
+    }
+    target = [...missed].find(available) ??
+      Object.keys(characters).find(c => waitingForRetry(characters[c]) && byTarget.has(c));
+  }
+  return target ? { word: byTarget.get(target), targets: [target], spacingRelaxed: true } : null;
+}
+
+function waitingForRetry(state) {
+  return state && !state.memorized && state.lastGrade === 'incorrect' && state.due === null;
+}
+
 export function chooseWord(words, progress, now, random = Math.random, priority = () => 0) {
   const { characters, reviews } = progress;
   const tested = progress.reviews.filter(review => !review.practice).length;
@@ -98,7 +130,7 @@ export function chooseWord(words, progress, now, random = Math.random, priority 
   const reviewing = candidates.length > 0;
   if (!reviewing) candidates = matching(fresh);
 
-  if (!candidates.length) return null;
+  if (!candidates.length) return blockedPrompt(words, progress, now, skipped);
   if (reviewing) {
     // Work within an hour of the oldest due item so randomized reviews cannot
     // keep a long-overdue card behind newer reviews.
@@ -125,17 +157,6 @@ export function chooseWord(words, progress, now, random = Math.random, priority 
   return preferred[Math.floor(random() * preferred.length)];
 }
 
-export function chooseHandwritingWord(words, characters, previousId, random = Math.random) {
-  const grade = unlockedGrade(characters);
-  const candidates = words.map(word => ({
-    word,
-    targets: word.characters.filter(character => characters[character] || curriculumGrades.get(character) <= grade),
-  })).filter(candidate => candidate.targets.length);
-  const alternatives = candidates.filter(candidate => candidate.word.id !== previousId);
-  const pool = alternatives.length ? alternatives : candidates;
-  return pool.length ? { ...pool[Math.floor(random() * pool.length)], practice: true } : null;
-}
-
 export function submitWord(progress, prompt, selections, at = Date.now()) {
   const { word, targets, practice } = prompt;
   if (practice) return progress;
@@ -143,7 +164,8 @@ export function submitWord(progress, prompt, selections, at = Date.now()) {
   if (!targets.length || targets.some(character =>
     !outcomes.includes(selections.get(character)) ||
     (!progress.characters[character] && curriculumGrades.get(character) !== grade) ||
-    (progress.characters[character] && !isDue(progress.characters[character], at)))) {
+    (progress.characters[character] && !isDue(progress.characters[character], at) &&
+      !(prompt.spacingRelaxed && waitingForRetry(progress.characters[character]))))) {
     throw new Error('The word has incomplete or expired selections');
   }
   const characters = { ...progress.characters };
@@ -162,7 +184,7 @@ export function submitWord(progress, prompt, selections, at = Date.now()) {
   releaseMissedReviews(characters, reviews);
   const tested = reviews.filter(review => !review.practice).length;
   return { ...progress, characters, reviews,
-    skipped: (progress.skipped ?? []).filter(item => item.releaseAfter > tested) };
+    skipped: (progress.skipped ?? []).filter(item => item.releaseAfter > tested && !targets.includes(item.character)) };
 }
 
 export function skipWord(progress, prompt, at = Date.now()) {

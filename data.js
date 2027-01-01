@@ -1,9 +1,11 @@
-import { writingExampleRows } from './writing-curriculum.js';
+import { alignedParts } from './word-furigana.js';
+import { preferredForms, excludedForms, preferredReadings } from './teaching.js';
+import { writingExampleRows, writingCueOverrides } from './writing-curriculum.js';
 import { wordDetails } from './word-details.js';
 import { curriculumGrades } from './curriculum.js';
 import { gradeVocabulary } from './grade-vocabulary.js';
 import { frequentVocabulary } from './kanji-vocabulary.js';
-import { furiganaSource, readingMappings } from './reading-mappings.js';
+import { furiganaSource, readingMappings, reviewedReadings } from './reading-mappings.js';
 
 // Stable word IDs are stored in review history. Keep them when editing a word.
 // Component notes describe visible shapes. Mnemonics are invented memory aids.
@@ -93,12 +95,12 @@ const teachingWordRows = [
 ];
 
 // Explicit teaching examples take precedence over import order.
-const teachingForms = new Set(['太い','太陽','大きい','大学','小さい','小学校','生きる','生まれる','生活','学生']);
 export function writingPriority(word) {
   if (word.id.startsWith('teaching-')) return 3;
-  if ((word.dictionaryPriority?.usageFlags ?? []).length || word.spelling === '太山') return -1;
-  if (word.spelling === '十') return word.reading === 'じゅう' ? 3 : -1;
-  if (teachingForms.has(word.spelling) && word.verifiedParts) return 3;
+  if ((word.dictionaryPriority?.usageFlags ?? []).length || excludedForms.has(word.spelling)) return -1;
+  const preferred = preferredReadings.get(word.spelling);
+  if (preferred) return word.reading === preferred ? 3 : -1;
+  if (preferredForms.has(word.spelling) && word.verifiedParts) return 3;
   if (!word.verifiedParts) return 0;
   return !word.id.startsWith('jmdict:') || word.dictionaryPriority?.flags?.length ? 2 : 1;
 }
@@ -115,15 +117,29 @@ export const words = [...authoredWordRows, ...frequencyWordRows].map(([id, spell
   const characters = [...new Set(spelling)].filter(character => curriculumGrades.has(character));
   const details = wordDetails[id] ?? {};
   const frequencyEntry = frequencyByForm.get(`${spelling}\u0000${reading}`);
-  const mapped = readingMappings[id] ?? details.verifiedParts ?? frequencyEntry?.[6];
-  const readingMappingSource = readingParts ? (id.startsWith('frequency:') ? furiganaSource :
-    id.startsWith('jmdict:') ? 'KANJIDIC2 alignment' : 'Manually aligned') :
-    mapped ? furiganaSource : null;
-  return { ...details, id, spelling, reading, meaning, readingParts: readingParts ?? mapped, readingMappingSource, characters,
-    ...(id.startsWith('frequency:') && (readingParts ?? frequencyEntry?.[6]) ? { verifiedParts: readingParts ?? frequencyEntry[6] } : {}),
+  const reviewed = reviewedReadings[id] ?? writingCueOverrides.get(id)?.readingParts;
+  const mapped = alignedParts({ spelling, reading,
+    readingParts: readingParts ?? reviewed ?? readingMappings[id] ?? details.verifiedParts ?? frequencyEntry?.[6] });
+  const readingMappingSource = !mapped ? null : readingParts
+    ? (id.startsWith('frequency:') ? furiganaSource : id.startsWith('jmdict:') ? 'KANJIDIC2 alignment' : 'Manually aligned')
+    : reviewed ? 'Manually aligned' : furiganaSource;
+  return { ...details, id, spelling, reading, meaning, readingParts: mapped, readingMappingSource, characters,
+    ...(id.startsWith('frequency:') && mapped ? { verifiedParts: mapped } : {}),
     ...((frequencyRank ?? frequencyEntry?.[0]) ? { frequencyRank: frequencyRank ?? frequencyEntry[0],
       frequencyEntryId: frequencyEntryId ?? frequencyEntry?.[5], frequencyPerMillion: frequencyPerMillion ?? frequencyEntry?.[1] } : {}),
     grades: [...new Set(characters.map(character => curriculumGrades.get(character)))] };
 });
 
-export const writingWords = words.filter(word => !referenceOnlyWordIds.has(word.id));
+export const writingWords = words.filter(word => !referenceOnlyWordIds.has(word.id)).map(word => {
+  const meaning = writingCueOverrides.get(word.id)?.meaning;
+  return meaning ? { ...word, meaning } : word;
+});
+
+const wordsByForm = new Map();
+for (const word of words) {
+  const key = word.spelling + '\0' + word.reading;
+  if (!wordsByForm.has(key)) wordsByForm.set(key, word);
+}
+
+export const rankedWords = frequentVocabulary.map(([, , spelling, reading]) =>
+  wordsByForm.get(spelling + '\0' + reading));

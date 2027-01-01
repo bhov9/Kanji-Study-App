@@ -1,8 +1,12 @@
+export function alignedParts({ spelling, reading, readingParts }) {
+  return Array.isArray(readingParts) && readingParts.length === [...spelling].length &&
+    readingParts.every(part => typeof part === 'string' && part.length > 0) &&
+    readingParts.join('') === reading ? readingParts : null;
+}
+
 export function wordFuriganaParts(word) {
-  const spelling = [...(word?.spelling ?? '')];
-  const mapped = Array.isArray(word?.readingParts) && word.readingParts.length === spelling.length &&
-    word.readingParts.every(part => typeof part === 'string' && part.length > 0) &&
-    word.readingParts.join('') === word.reading;
+  const spelling = [...word.spelling];
+  const mapped = alignedParts(word);
   if (!mapped) return [{ kanji: word.spelling, reading: word.reading }];
 
   const parts = [];
@@ -16,4 +20,21 @@ export function wordFuriganaParts(word) {
     }
   }
   return parts;
+}
+
+export function rubyWord(spelling, reading, readingParts, className) {
+  const word = document.createElement('span');
+  word.className = className;
+  word.lang = 'ja';
+  for (const part of wordFuriganaParts({ spelling, reading, readingParts })) {
+    if (part.text) word.append(part.text);
+    else {
+      const ruby = document.createElement('ruby');
+      const rt = document.createElement('rt');
+      rt.textContent = part.reading;
+      ruby.append(part.kanji, rt);
+      word.append(ruby);
+    }
+  }
+  return word;
 }
